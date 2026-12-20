@@ -118,7 +118,7 @@ capturas: si choca, cambiar ese gesto en el código.
   `POST /outputs/{name}/rotate/{dir}`, `POST /keys` (combinación como JSON),
   `POST /shortcuts/{name}` (lista cerrada; incluye multimedia y volumen).
 
-**Fase 2 — PWA MVP** — hecha (`src/PlasmaRemote/wwwroot`), falta probarla en el teléfono con `tailscale serve`
+**Fase 2 — PWA MVP** — hecha y probada en el teléfono (`src/PlasmaRemote/wwwroot`), instalada como app y como servicio `systemd --user`
 - Pestaña Ventanas + barra de teclas + Media + Monitores. Instalable con HTTPS (`tailscale serve`).
 
 **Fase 3 — Gestos y pulido**

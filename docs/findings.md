@@ -150,3 +150,12 @@ tailscale serve --https=443 off     # quitarlo
 - `sudo` no funciona desde el `!` de Claude Code (pide huella o contraseña sin terminal): usar Konsole.
 - Aviso de salud en este PC: systemd-resolved y NetworkManager mal enlazados, MagicDNS puede no resolver
   nombres **en el PC**. No afecta al teléfono. Para probar desde el PC: `curl --resolve <nombre>:443:<IP tailscale>`.
+
+## Prueba en el teléfono (S25 Ultra, Chrome, por `tailscale serve`)
+
+- Ctrl pegajoso + `t` en el campo "Letra…" abrió **una** pestaña nueva en Chrome del PC: la tecla no
+  se repitió con el teclado del teléfono.
+- Tocar una ventana la activa en el PC, también si está minimizada.
+- Chrome ofreció instalar la app **sin service worker** (solo manifiesto + iconos).
+- Servicio `systemd --user` instalado: recibe `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` y
+  `XDG_RUNTIME_DIR` de Plasma, y todo funciona igual que en desarrollo.

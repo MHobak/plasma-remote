@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. Phases 1 (backend) and 2 (PWA) are built; the PWA still has to be tried on the phone through `tailscale serve`.
+Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. Phases 1 (backend) and 2 (PWA) are done and in use from the phone; Phase 3 (gestures, polish) is next.
 
 ## Commands
 
@@ -15,7 +15,7 @@ dotnet test --filter WindowIdMustBeAGuid       # one test
 dotnet run --project src/PlasmaRemote          # http://localhost:5247; must run inside the Plasma session
 ```
 
-Installing as a service: see the comment at the top of `deploy/plasma-remote.service`. Local `curl` POSTs need `-H 'Origin: http://localhost:5247'`.
+The installed service runs a self-contained build from `~/.local/share/plasma-remote` (install steps at the top of `deploy/plasma-remote.service`). To ship a change: `dotnet publish src/PlasmaRemote -c Release -r linux-x64 --self-contained -o ~/.local/share/plasma-remote && systemctl --user restart plasma-remote`. The phone reaches it through `tailscale serve --bg 5247` at `https://<host>.<tailnet>.ts.net`. Local `curl` POSTs need `-H 'Origin: http://localhost:5247'`.
 
 ## How the backend works
 

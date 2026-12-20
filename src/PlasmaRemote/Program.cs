@@ -13,6 +13,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 builder.WebHost.UseUrls("http://localhost:5247");
 builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "*.ts.net"]);
+// The phone polls every 1.5 s: per-request logs would flood the journal.
+builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 var app = builder.Build();
 
 // No token (the tailnet is the auth), so a web page open in the PC's browser must not be able to POST to localhost.
