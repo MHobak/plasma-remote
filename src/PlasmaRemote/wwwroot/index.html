@@ -34,6 +34,9 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
   #keys:not([hidden]) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; border-top: 1px solid GrayText; }
   #keys input { grid-column: span 2; padding: 0 12px; background: Field; color: FieldText; }
+  #text-form { grid-column: span 4; display: flex; gap: 6px; }
+  #text { flex: 1; min-width: 0; }
+  #text-form button { padding: 0 16px; }
   #tab-gestures:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 6px; }
   #gesture-zone { flex: 1; min-height: 220px; display: grid; place-items: center; border: 2px dashed GrayText; border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
   #gesture-legend { grid-template-columns: repeat(3, 1fr); }
@@ -77,6 +80,10 @@
   <section id="tab-outputs" role="tabpanel" aria-labelledby="t-outputs" hidden></section>
 </main>
 <div id="keys" hidden>
+  <form id="text-form">
+    <input id="text" aria-label="Texto para escribir en la PC" placeholder="Escribir texto…" enterkeyhint="send" autocomplete="off">
+    <button>Enviar</button>
+  </form>
   <button data-mod="ctrl" aria-pressed="false">Ctrl</button>
   <button data-mod="alt" aria-pressed="false">Alt</button>
   <button data-mod="shift" aria-pressed="false">Shift</button>

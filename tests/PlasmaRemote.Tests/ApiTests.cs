@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -99,4 +100,44 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     [InlineData("ctrl", null)]
     [InlineData("a", "b", "c", "d", "e", "f", "g")]
     public void InvalidKeyListsAreRefused(params string?[] keys) => Assert.Null(Keys.ToArgs(keys!));
+
+    // Key codes pressed in order (down only), to read chords at a glance.
+    static int[] Downs(string text) => [.. Typing.ToEvents(text, out _)!.SelectMany(c => c).Where(e => e.Type == 1 && e.Value == 1).Select(e => (int)e.Code)];
+
+    [Fact]
+    public void TextBecomesKeyChordsForTheUsAltIntlLayout()
+    {
+        Assert.Equal([30], Downs("a"));
+        Assert.Equal([42, 30], Downs("A"));                 // Shift+a
+        Assert.Equal([40, 30], Downs("á"));                 // dead acute, then a
+        Assert.Equal([40, 30], Downs("a\u0301"));          // same, from a phone that sends a combining accent
+        Assert.Equal([42, 41, 49], Downs("ñ"));             // dead tilde (Shift+`), then n
+        Assert.Equal([100, 40], Downs("'"));                // AltGr+', since plain ' is a dead key here
+        Assert.Equal([42, 3, 57, 42, 53], Downs("@ ?"));
+        // Every key goes down and back up, each step followed by a sync.
+        Assert.Equal([new(1, 42, 1), new(0, 0, 0), new(1, 30, 1), new(0, 0, 0), new(1, 30, 0), new(0, 0, 0), new(1, 42, 0), new(0, 0, 0)],
+            Typing.ToEvents("A", out _)!.Single());
+    }
+
+    [Theory]
+    [InlineData("¿qué?", "¿")]
+    [InlineData("hola 👋", "👋")]
+    [InlineData("😀😃😀", "😀😃")]
+    [InlineData("", "")]
+    public void TextWithoutKeysIsRefused(string text, string unsupported)
+    {
+        Assert.Null(Typing.ToEvents(text, out var found));
+        Assert.Equal(unsupported, found);
+    }
+
+    [Fact]
+    public void LongTextIsRefused() => Assert.Null(Typing.ToEvents(new string('a', 1001), out _));
+
+    [Fact]
+    public async Task TypeRefusesTextWithoutKeysBeforeTyping()
+    {
+        var res = await Client().PostAsJsonAsync("/type", "¡hola!");
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("¡", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("unsupported").GetString());
+    }
 }

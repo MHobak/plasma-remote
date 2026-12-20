@@ -113,6 +113,20 @@ app.MapPost("/shortcuts/{name}", async (string name) =>
     return Results.NoContent();
 });
 
+// Text from the phone keyboard, sent as key presses (never through the clipboard: Klipper would keep passwords).
+app.MapPost("/type", async ([FromBody] string text) =>
+{
+    if (Typing.ToEvents(text, out var unsupported) is not { } characters) return Results.BadRequest(new { unsupported });
+    using var ydotoold = Pointer.Connect();
+    foreach (var events in characters)
+    {
+        foreach (var e in events) ydotoold.Send(Pointer.Encode(e));
+        // Sent in one burst, accented letters (composed from dead keys) overtook the plain ones and came out first.
+        await Task.Delay(10);
+    }
+    return Results.NoContent();
+});
+
 // Touchpad: a long-lived socket, since one POST per finger movement would be too slow.
 app.Map("/pointer", async (HttpContext ctx) =>
 {
@@ -153,7 +167,7 @@ public static class Cli
 public static class Keys
 {
     // Linux input-event-codes: physical key positions, so letters follow a QWERTY layout.
-    static readonly Dictionary<string, int> Codes = Build();
+    internal static readonly Dictionary<string, int> Codes = Build();
 
     static Dictionary<string, int> Build()
     {
@@ -246,8 +260,9 @@ public static class Pointer
 {
     public readonly record struct Event(ushort Type, ushort Code, int Value);
 
-    const ushort Syn = 0, Key = 1, Rel = 2, RelX = 0, RelY = 1, RelWheel = 8;
-    static readonly Event Sync = new(Syn, 0, 0);
+    internal const ushort Key = 1;
+    const ushort Syn = 0, Rel = 2, RelX = 0, RelY = 1, RelWheel = 8;
+    internal static readonly Event Sync = new(Syn, 0, 0);
     // Linux input-event-codes; back/forward are the side buttons mice use for history navigation.
     static readonly Dictionary<string, ushort> Buttons = new()
     {
@@ -283,5 +298,58 @@ public static class Pointer
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(18), e.Code);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(20), e.Value);
         return bytes;
+    }
+}
+
+/// <summary>
+/// Characters as key chords for the PC's layout, English (US, alt. intl.). There ' " ` ~ ^ are dead keys,
+/// so those come from AltGr, and dead keys build the accents. ¿ ¡ and emoji have no key: refused.
+/// </summary>
+public static class Typing
+{
+    const int Shift = 42, AltGr = 100, DeadAcute = 40, DeadTilde = 41;
+    static readonly Dictionary<char, int[][]> Chords = Build();
+
+    static Dictionary<char, int[][]> Build()
+    {
+        var chords = new Dictionary<char, int[][]> { [' '] = [[57]] };
+        foreach (var (name, code) in Keys.Codes.Where(k => k.Key.Length == 1))
+        {
+            chords[name[0]] = [[code]];
+            if (char.IsLetter(name[0])) chords[char.ToUpperInvariant(name[0])] = [[Shift, code]];
+        }
+        foreach (var (pair, code) in new[] { ("!1", 2), ("@2", 3), ("#3", 4), ("$4", 5), ("%5", 6), ("&7", 8), ("*8", 9),
+            ("(9", 10), (")0", 11), ("_-", 12), ("+=", 13), ("{[", 26), ("}]", 27), (":;", 39), ("|\\", 43), ("<,", 51), (">.", 52), ("?/", 53) })
+        {
+            chords[pair[0]] = [[Shift, code]];
+            chords[pair[1]] = [[code]];
+        }
+        chords['^'] = [[AltGr, 7]];
+        chords['\''] = [[AltGr, DeadAcute]];
+        chords['"'] = [[AltGr, Shift, DeadAcute]];
+        chords['`'] = [[AltGr, DeadTilde]];
+        chords['~'] = [[AltGr, Shift, DeadTilde]];
+        foreach (var (accented, plain) in "áa ée íi óo úu".Split(' ').Select(p => (p[0], p[1])))
+        {
+            chords[accented] = [[DeadAcute], .. chords[plain]];
+            chords[char.ToUpperInvariant(accented)] = [[DeadAcute], .. chords[char.ToUpperInvariant(plain)]];
+        }
+        chords['ü'] = [[Shift, DeadAcute], .. chords['u']]; // dead diaeresis
+        chords['Ü'] = [[Shift, DeadAcute], .. chords['U']];
+        chords['ñ'] = [[Shift, DeadTilde], .. chords['n']];
+        chords['Ñ'] = [[Shift, DeadTilde], .. chords['N']];
+        return chords;
+    }
+
+    /// <summary>Key events per character, or null with the characters that have no key (empty: too long or empty).</summary>
+    public static Pointer.Event[][]? ToEvents(string text, out string unsupported)
+    {
+        text = text.Normalize(); // the phone may send "a" + combining accent instead of "á"
+        // Runes, not chars: an emoji is two chars, and many emoji share the first one.
+        unsupported = string.Concat(text.EnumerateRunes().Where(r => !r.IsBmp || !Chords.ContainsKey((char)r.Value)).Distinct());
+        if (text.Length is 0 or > 1000 || unsupported.Length > 0) return null;
+        return [.. text.Select(c => Chords[c].SelectMany(chord => (Pointer.Event[])[
+            .. chord.SelectMany(k => new[] { new Pointer.Event(Pointer.Key, (ushort)k, 1), Pointer.Sync }),
+            .. chord.Reverse().SelectMany(k => new[] { new Pointer.Event(Pointer.Key, (ushort)k, 0), Pointer.Sync })]).ToArray())];
     }
 }

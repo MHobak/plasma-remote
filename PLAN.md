@@ -73,7 +73,8 @@ en el log del sistema cada 1–2 s.
   El botón ⋯ (o mantener pulsada la ventana) abre un panel desde abajo: minimizar o restaurar,
   maximizar o tamaño normal, y mover a cada otro monitor. Cerrar queda fuera a propósito.
 - **Pestañas abajo** (zona del pulgar) y **barra de teclas plegable** con el botón ⌨, oculta al abrir: Esc, Tab, flechas, Enter y modificadores Ctrl/Alt/Super/Shift "pegajosos"
-  (tocas Ctrl y luego C = Ctrl+C).
+  (tocas Ctrl y luego C = Ctrl+C). Arriba, un campo "Escribir texto…" + Enviar manda texto completo
+  (autocorrector y dictado del teléfono) como teclas: letras, números, signos, acentos, ñ y ü; ¿ ¡ y emojis no.
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.
 - **Pestaña Media:** play/pausa, anterior, siguiente y volumen.
 - **Zona de gestos:** un área táctil.

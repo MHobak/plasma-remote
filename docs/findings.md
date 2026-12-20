@@ -192,3 +192,14 @@ tailscale serve --https=443 off     # quitarlo
   desconocido e id inexistente dieron 404.
 - Opciones de ventana probadas en el S25 (botón ⋯ y panel desde abajo): funcionan bien, incluida la
   pulsación larga (abre el panel sin activar la ventana) y mover una ventana maximizada a otro monitor.
+
+## Escribir texto
+
+- Distribución del PC: `us`, variante `alt-intl` (`~/.config/kxkbrc`). En ella `'` `"` `` ` `` `~` y `^` son
+  teclas muertas: esos signos salen con AltGr (AltGr+' = ', AltGr+Shift+' = ", AltGr+` = `, AltGr+Shift+` = ~,
+  AltGr+6 = ^). Acentos: `'` + vocal; ñ: Shift+`` ` `` + n; ü: Shift+' + u. ¿ y ¡ no tienen tecla.
+- Descartado el portapapeles + Ctrl+V: Klipper guardaría en su historial todo lo escrito (contraseñas
+  incluidas) y en Konsole pegar es Ctrl+Shift+V.
+- Enviadas todas de golpe al socket de ydotoold, las letras compuestas (á, ñ, ü) llegaron **antes** que el
+  resto. Con 10 ms entre caracteres llegan en orden: 88 caracteres con todos los casos difíciles, escritos en
+  una ventana de Konsole propia, llegaron idénticos en 0,93 s.

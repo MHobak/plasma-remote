@@ -154,6 +154,23 @@ for (const b of document.querySelectorAll('[data-mod]')) {
 for (const b of document.querySelectorAll('[data-key]')) b.onclick = () => sendKey(b.dataset.key);
 
 // Phone keyboards don't send usable keydown events, so read what lands in the field and clear it.
+// Whole text from the phone keyboard (autocorrect and dictation work here, unlike the one-letter field).
+let sending = false; // a second send while typing would interleave both texts letter by letter
+$('#text-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const field = $('#text');
+  if (!field.value || sending) return;
+  sending = true;
+  const res = await fetch('/type', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(field.value) })
+    .catch(() => null);
+  sending = false;
+  if (res?.ok) field.value = '';
+  else if (res?.status === 400) {
+    const { unsupported } = await res.json();
+    showError(unsupported ? `Sin tecla para: ${unsupported}` : 'Texto demasiado largo (máximo 1000)');
+  } else showError(`Error al escribir${res ? `: ${res.status}` : ''}`);
+};
+
 const typeField = $('#type');
 typeField.addEventListener('input', () => {
   const ch = typeField.value.slice(-1);
