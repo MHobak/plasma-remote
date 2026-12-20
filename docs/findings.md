@@ -71,7 +71,7 @@ qdbus6 org.kde.kglobalaccel /component/<componente> org.kde.kglobalaccel.Compone
 
 | Componente | Nombres útiles |
 |---|---|
-| `kwin` | `Overview`, `Expose`, `ExposeAll`, `Show Desktop`, `Walk Through Windows` (+ `(Reverse)`), `Switch to Desktop N`, `Window One Desktop to the Left/Right` |
+| `kwin` | `Overview`, `Expose`, `ExposeAll`, `Show Desktop`, `Walk Through Windows` (+ `(Reverse)`), `Switch to Desktop N`, `Switch One Desktop to the Left/Right` (cambia de escritorio; `Window One Desktop…` mueve la ventana activa) |
 | `mediacontrol` | `playpausemedia`, `nextmedia`, `previousmedia`, `stopmedia` |
 | `kmix` | `increase_volume`, `decrease_volume`, `*_small` |
 | `ksmserver` | `Lock Session` (botón de pánico) |
@@ -130,4 +130,6 @@ Estado actual:
 
 ## Pendiente
 
-- [ ] Receptor D-Bus en .NET para `callDBus` y script KWin persistente con eventos.
+- Script KWin persistente con eventos (opción B): fuera del MVP, la PWA consulta la lista cada 1–2 s.
+- [ ] Cómo recibe el backend la salida de un script temporal: leer el journal, o `callDBus` hacia un
+  servicio D-Bus propio (Tmds.DBus). Primer paso de la Fase 1.
