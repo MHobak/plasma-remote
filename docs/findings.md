@@ -172,3 +172,4 @@ tailscale serve --https=443 off     # quitarlo
 - Botones laterales: `BTN_SIDE` (0x113) = atrás, `BTN_EXTRA` (0x114) = adelante; scroll con `REL_WHEEL` (8).
 - El WebSocket pasa por `tailscale serve` (handshake 101). Origin ajeno o ausente → 403.
 - Leer la posición del puntero para comprobarlo: script KWin con `print(workspace.cursorPos.x + "," + workspace.cursorPos.y)`.
+- Touchpad probado en el S25: movimiento, clics, scroll y botones Atrás / Adelante funcionan con `SPEED = 2`.
