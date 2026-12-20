@@ -190,3 +190,4 @@ tailscale serve --https=443 off     # quitarlo
 - Probado con una ventana de Konsole propia por `POST /windows/{id}/...`: maximizar, tamaño normal,
   minimizar, restaurar, mover a HDMI-A-1 y volver a DP-1 dieron 204 y el estado cambió; monitor
   desconocido e id inexistente dieron 404.
+- Opciones de ventana probadas en el S25 (botón ⋯ y panel desde abajo): funcionan bien.
