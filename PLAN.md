@@ -45,8 +45,8 @@ gestos configurables, eventos en vivo por script KWin persistente (opción B).
   Tmds.DBus solo para recibir la salida de los scripts KWin (ver sección 4).
 - **Estado en vivo:** la PWA consulta `GET /windows` cada 1–2 s mientras está visible. Sin SSE ni WebSocket.
 - **Frontend:** PWA instalable en Android, archivos estáticos servidos por el mismo backend (`wwwroot`).
-  **[DECIDIR]** vanilla TS + Vite, o Blazor WASM. **Recomendado:** JavaScript sin paso de compilación
-  (Blazor WASM descarga varios MB al arrancar). Prioridad: carga rápida, botones grandes, cero navegación.
+  **Decidido:** JavaScript sin paso de compilación (`index.html` + `app.js`). Prioridad: carga rápida,
+  botones grandes, cero navegación.
 - **Sin app nativa ni fork de KDE Connect:** se evaluó y se descartó por costo de mantenimiento
   (habría que modificar el plugin C++ de escritorio y la app Kotlin, y mantener el fork).
 
@@ -118,7 +118,7 @@ capturas: si choca, cambiar ese gesto en el código.
   `POST /outputs/{name}/rotate/{dir}`, `POST /keys` (combinación como JSON),
   `POST /shortcuts/{name}` (lista cerrada; incluye multimedia y volumen).
 
-**Fase 2 — PWA MVP**
+**Fase 2 — PWA MVP** — hecha (`src/PlasmaRemote/wwwroot`), falta probarla en el teléfono con `tailscale serve`
 - Pestaña Ventanas + barra de teclas + Media + Monitores. Instalable con HTTPS (`tailscale serve`).
 
 **Fase 3 — Gestos y pulido**
@@ -142,8 +142,7 @@ plasma-remote/
 
 ## 10. Preguntas abiertas [DECIDIR]
 
-1. Frontend: vanilla TS + Vite o Blazor WASM (recomendado: JavaScript sin compilación). Bloquea la Fase 2.
-2. ¿Modo touchpad de respaldo? (fuera del MVP)
-3. Nombre final del proyecto.
+1. ¿Modo touchpad de respaldo? (fuera del MVP)
+2. Nombre final del proyecto.
 
-Decidido: HTTPS y acceso fuera de casa con `tailscale serve`.
+Decidido: HTTPS y acceso fuera de casa con `tailscale serve`; frontend en JavaScript sin compilación.

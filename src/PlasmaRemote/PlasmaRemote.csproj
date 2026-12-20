@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Tmds.DBus" Version="0.95.2" />
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

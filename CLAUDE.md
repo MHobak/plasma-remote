@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. The Phase 1 backend exists; Phase 2 (PWA) is next.
+Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. Phases 1 (backend) and 2 (PWA) are built; the PWA still has to be tried on the phone through `tailscale serve`.
 
 ## Commands
 
@@ -19,7 +19,9 @@ Installing as a service: see the comment at the top of `deploy/plasma-remote.ser
 
 ## How the backend works
 
-Everything is in `src/PlasmaRemote/Program.cs`. Outside tools are started with `Cli.Exec`, which passes arguments as a list, never through a shell. `KWin.Run(expression)` writes a temporary KWin script that sends `JSON.stringify(expression)` back with `callDBus` to the backend's own D-Bus object (`org.plasmaremote.Backend`, via Tmds.DBus), then unloads it. A JS error in the script shows up as a 2 s timeout. The D-Bus connection opens on first use, so the tests run without a session bus.
+Everything is in `src/PlasmaRemote/Program.cs`. Settings that matter (URL, allowed hosts, web root) are set in code, never read from the current directory. Outside tools are started with `Cli.Exec`, which passes arguments as a list, never through a shell. `KWin.Run(expression)` writes a temporary KWin script that sends `JSON.stringify(expression)` back with `callDBus` to the backend's own D-Bus object (`org.plasmaremote.Backend`, via Tmds.DBus), then unloads it. A JS error in the script shows up as a 2 s timeout. The D-Bus connection opens on first use, so the tests run without a session bus.
+
+The PWA is plain JavaScript with no build step (`wwwroot/index.html` + `app.js`), copied next to the binary on build. Window captions come from other apps: render them with `textContent`, never `innerHTML`.
 
 Tests (`tests/PlasmaRemote.Tests/ApiTests.cs`) only send requests that must be rejected before anything runs on the desktop. Keep it that way: a test that passes validation would really press keys, rotate monitors or lock the session.
 

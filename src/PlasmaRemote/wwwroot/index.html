@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plasma Remote</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1b1e20">
+<style>
+  /* System colors follow the phone's light/dark setting with no extra code. */
+  :root { color-scheme: light dark; font: 18px system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
+  button, input { font: inherit; min-height: 52px; border-radius: 10px; border: 1px solid GrayText; background: ButtonFace; color: ButtonText; }
+  button[aria-pressed="true"], button[aria-selected="true"], .window.active { background: Highlight; color: HighlightText; }
+  [role="tablist"] { display: flex; gap: 4px; padding: 6px; }
+  [role="tablist"] button { flex: 1; }
+  main { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  h2 { font-size: 1rem; margin: 14px 4px 6px; }
+  .window { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 6px; padding: 8px 12px; text-align: left; }
+  .window .initial { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; border: 2px solid currentColor; }
+  .window .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
+  #keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid GrayText; }
+  #keys input { grid-column: span 2; padding: 0 12px; background: Field; color: FieldText; }
+  #status:empty { display: none; }
+  #status { margin: 0; padding: 8px 12px; background: Mark; color: MarkText; }
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" aria-controls="tab-windows" id="t-windows">Ventanas</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-media" id="t-media">Media</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-outputs" id="t-outputs">Monitores</button>
+</nav>
+<p id="status" role="status"></p>
+<main>
+  <section id="tab-windows" role="tabpanel" aria-labelledby="t-windows"></section>
+  <section id="tab-media" role="tabpanel" aria-labelledby="t-media" hidden>
+    <h2>Reproductor</h2>
+    <div class="grid">
+      <button data-shortcut="previous-track">Anterior</button>
+      <button data-shortcut="play-pause">Play / Pausa</button>
+      <button data-shortcut="next-track">Siguiente</button>
+    </div>
+    <h2>Volumen</h2>
+    <div class="grid">
+      <button data-shortcut="volume-down">Bajar</button>
+      <button data-shortcut="volume-up">Subir</button>
+    </div>
+  </section>
+  <section id="tab-outputs" role="tabpanel" aria-labelledby="t-outputs" hidden></section>
+</main>
+<div id="keys">
+  <button data-mod="ctrl" aria-pressed="false">Ctrl</button>
+  <button data-mod="alt" aria-pressed="false">Alt</button>
+  <button data-mod="shift" aria-pressed="false">Shift</button>
+  <button data-mod="super" aria-pressed="false">Super</button>
+  <button data-key="esc">Esc</button>
+  <button data-key="tab">Tab</button>
+  <input id="type" aria-label="Escribir una letra o número" placeholder="Letra…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <button data-key="left" aria-label="Flecha izquierda">←</button>
+  <button data-key="up" aria-label="Flecha arriba">↑</button>
+  <button data-key="down" aria-label="Flecha abajo">↓</button>
+  <button data-key="right" aria-label="Flecha derecha">→</button>
+  <button data-key="enter" style="grid-column: span 4">Enter</button>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

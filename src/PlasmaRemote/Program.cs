@@ -5,8 +5,12 @@ using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Mvc;
 using Tmds.DBus;
 
-var builder = WebApplication.CreateBuilder(args);
-// In code, not appsettings.json: config is read from the current directory, so starting from elsewhere would drop these silently.
+// All in code and next to the binary: anything read from the current directory would silently vanish when started from elsewhere.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot"),
+});
 builder.WebHost.UseUrls("http://localhost:5247");
 builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "*.ts.net"]);
 var app = builder.Build();
@@ -22,6 +26,9 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.MapGet("/windows", async () => Results.Content(await KWin.Run("""
     workspace.windowList().filter(w => w.normalWindow).map(w => ({
