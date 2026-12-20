@@ -24,7 +24,7 @@ Everything is in `src/PlasmaRemote/Program.cs`. Settings that matter (URL, allow
 
 The touchpad uses a WebSocket (`/pointer`) instead of POSTs: text messages (`move dx dy`, `scroll notches`, `click left|right|back|forward`) are checked by `Pointer.Parse` and written as raw `struct input_event`s to ydotoold's socket, with no process per movement. The Origin check covers the WebSocket handshake too (it is a GET).
 
-The PWA is plain JavaScript with no build step (`wwwroot/index.html` + `app.js`), copied next to the binary on build. Window captions come from other apps: render them with `textContent`, never `innerHTML`. `gestures.js` holds the gesture table and the pure `classify()` with no DOM access, so Node can test it; keep DOM code in `app.js`.
+The PWA is plain JavaScript with no build step (`wwwroot/index.html` + `app.js`), copied next to the binary on build. Window captions come from other apps: render them with `textContent`, never `innerHTML`. `gestures.js` holds the gesture table, the pure `classify()` and the air-mouse maths `airDelta()` (gyroscope rates projected on the gravity axis), with no DOM access, so Node can test it; keep DOM code in `app.js`.
 
 Tests (`tests/PlasmaRemote.Tests/ApiTests.cs`) only send requests that must be rejected before anything runs on the desktop. Keep it that way: a test that passes validation would really press keys, rotate monitors or lock the session.
 

@@ -173,3 +173,9 @@ tailscale serve --https=443 off     # quitarlo
 - El WebSocket pasa por `tailscale serve` (handshake 101). Origin ajeno o ausente → 403.
 - Leer la posición del puntero para comprobarlo: script KWin con `print(workspace.cursorPos.x + "," + workspace.cursorPos.y)`.
 - Touchpad probado en el S25: movimiento, clics, scroll y botones Atrás / Adelante funcionan con `SPEED = 2`.
+- Air mouse, primera prueba (S25 en vertical): con el mapeo de la especificación (alpha = Z, beta = X,
+  gamma = Y) girar a la izquierda bajaba el puntero e inclinar hacia arriba lo llevaba a la izquierda.
+  Chrome en Android entrega `rotationRate` como alpha/beta/gamma = ejes x/y/z del teléfono (la lectura
+  antigua de MDN). Inclinar hacia arriba = +alpha; girar a la izquierda = -beta. Segunda prueba: el eje horizontal salía
+  invertido, lo que indica que `accelerationIncludingGravity` apunta hacia abajo en el S25 (y ≈ -9,8 en vertical).
+- Tercera prueba: el air mouse funciona bien en las cuatro direcciones con el S25 en vertical.

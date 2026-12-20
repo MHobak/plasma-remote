@@ -196,9 +196,9 @@ function mouse(message) {
 // Batch moves to one message per frame; keep the fractions for the next frame.
 const pendingMove = { x: 0, y: 0 };
 let moveFrame = 0;
-function queueMove(dx, dy) {
-  pendingMove.x += dx * SPEED;
-  pendingMove.y += dy * SPEED;
+function queueMove(dx, dy, speed = SPEED) {
+  pendingMove.x += dx * speed;
+  pendingMove.y += dy * speed;
   moveFrame ||= requestAnimationFrame(() => {
     moveFrame = 0;
     const x = Math.round(pendingMove.x), y = Math.round(pendingMove.y);
@@ -244,6 +244,37 @@ pad.addEventListener('pointercancel', (e) => padFingers.delete(e.pointerId));
 
 for (const b of document.querySelectorAll('[data-click]')) b.onclick = () => mouse(`click ${b.dataset.click}`);
 $('#t-mouse').addEventListener('click', () => mouse()); // connect early so the first touch isn't lost
+
+// Air mouse (experiment): while the button is held, turning the phone moves the pointer. Maths in gestures.js.
+const AIR_PX_PER_DEGREE = 30;
+const air = $('#air');
+let airUp = { x: 0, y: 0, z: 1 }; // last gravity reading; rotation alone can't tell which way is up
+let airSeen = false;
+
+function airMotion(e) {
+  const g = e.accelerationIncludingGravity;
+  if (g?.x != null) airUp = { x: g.x, y: g.y, z: g.z };
+  if (e.rotationRate?.alpha == null) return; // phones without a gyroscope send events with no rotation
+  airSeen = true;
+  const d = airDelta(e.rotationRate, airUp, e.interval || 16);
+  queueMove(d.x * AIR_PX_PER_DEGREE, d.y * AIR_PX_PER_DEGREE, 1);
+}
+
+function airStop() {
+  window.removeEventListener('devicemotion', airMotion);
+  air.setAttribute('aria-pressed', 'false');
+}
+
+air.addEventListener('pointerdown', () => {
+  mouse();
+  airSeen = false;
+  window.addEventListener('devicemotion', airMotion);
+  air.setAttribute('aria-pressed', 'true');
+  setTimeout(() => { if (!airSeen && air.getAttribute('aria-pressed') === 'true') showError('No llegan datos del giroscopio'); }, 1000);
+});
+air.addEventListener('pointerup', airStop);
+air.addEventListener('pointercancel', airStop);
+air.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press must not open a menu
 
 // --- Start ---
 refreshOutputs().then(refreshWindows);

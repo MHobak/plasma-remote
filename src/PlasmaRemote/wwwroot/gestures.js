@@ -32,4 +32,18 @@ function classify(touches) {
   return `swipe-${n}-${dir}`;
 }
 
-if (typeof module !== 'undefined') module.exports = { gestures, classify };
+/**
+ * Air mouse: degrees the phone turned during one motion event, as {x, y} (right and down are positive).
+ * rate: rotationRate in deg/s; gravity: accelerationIncludingGravity (on the S25 it points down: y ≈ -9.8 upright).
+ * Left/right is the turn around the vertical axis, meant to work however the phone is held (verified upright only).
+ * Chrome on Android gives alpha/beta/gamma around the phone's x/y/z axes (not the spec's z/x/y); the signs
+ * were measured on a Galaxy S25 held upright: tilting up is +alpha, turning left is -beta.
+ */
+function airDelta(rate, gravity, ms) {
+  const n = Math.hypot(gravity.x, gravity.y, gravity.z) || 1;
+  const turn = (rate.alpha * gravity.x + rate.beta * gravity.y + rate.gamma * gravity.z) / n;
+  const dead = (v) => (Math.abs(v) < 1.5 ? 0 : v); // deg/s: hand tremor and gyroscope drift
+  return { x: -dead(turn) * ms / 1000, y: -dead(rate.alpha) * ms / 1000 };
+}
+
+if (typeof module !== 'undefined') module.exports = { gestures, classify, airDelta };

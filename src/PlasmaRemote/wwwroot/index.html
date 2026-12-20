@@ -30,6 +30,7 @@
   #gesture-legend button { min-height: 44px; font-size: 0.8rem; white-space: pre-line; }
   #tab-mouse:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 6px; }
   #pad { flex: 1; min-height: 220px; display: grid; place-items: center; padding: 16px; text-align: center; color: GrayText; border: 2px solid GrayText; border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #air { touch-action: none; user-select: none; -webkit-user-select: none; }
   #status:empty { display: none; }
   #status { margin: 0; padding: 8px 12px; background: Mark; color: MarkText; }
 </style>
@@ -64,6 +65,7 @@
   </section>
   <section id="tab-mouse" role="tabpanel" aria-labelledby="t-mouse" hidden>
     <div id="pad" aria-hidden="true"><p>1 dedo: mover y tocar para clic · 2 dedos: scroll y tocar para clic derecho</p></div>
+    <button id="air" aria-pressed="false">Mantener para apuntar (air mouse)</button>
     <div class="grid">
       <button data-click="back">Atrás</button>
       <button data-click="forward">Adelante</button>
