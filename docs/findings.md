@@ -218,4 +218,4 @@ tailscale serve --https=443 off     # quitarlo
   se convierte en `Properties.Get` sobre esa interfaz. Declarar la interfaz `org.freedesktop.DBus.Properties`
   con `GetAsync(string, string)` falla al crear el proxy.
 - `GET /media` responde en ~4 ms. Probado: una pestaña de YouTube en pausa sale con título, canal y "En pausa".
-- Probado en el S25: la pestaña Media muestra lo que suena en la PC.
+- Probado en el S25: la pestaña Media muestra lo que suena en la PC y se actualiza al cambiar de canción.
