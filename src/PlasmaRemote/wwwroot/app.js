@@ -246,27 +246,47 @@ let moveFrame = 0;
 function queueMove(dx, dy, speed = SPEED) {
   pendingMove.x += dx * speed;
   pendingMove.y += dy * speed;
-  moveFrame ||= requestAnimationFrame(() => {
-    moveFrame = 0;
-    const x = Math.round(pendingMove.x), y = Math.round(pendingMove.y);
-    pendingMove.x -= x;
-    pendingMove.y -= y;
-    if (x || y) mouse(`move ${x} ${y}`);
-  });
+  moveFrame ||= requestAnimationFrame(flushMove);
+}
+function flushMove() {
+  moveFrame = 0;
+  const x = Math.round(pendingMove.x), y = Math.round(pendingMove.y);
+  pendingMove.x -= x;
+  pendingMove.y -= y;
+  if (x || y) mouse(`move ${x} ${y}`);
 }
 
 const pad = $('#pad');
 const padFingers = new Map(); // pointerId -> last {x, y}
-let padStart = 0, padTravel = 0, padMaxFingers = 0, scrollRest = 0;
+const HOLD_MS = 400; // one finger still this long: the left button goes down and moving drags
+let padStart = 0, padTravel = 0, padMaxFingers = 0, scrollRest = 0, holdTimer = 0, dragging = false;
 
 pad.addEventListener('pointerdown', (e) => {
   if (!padFingers.size) {
     padStart = performance.now();
     padTravel = padMaxFingers = scrollRest = 0;
+    holdTimer = setTimeout(() => {
+      if (padFingers.size !== 1 || padTravel >= 10) return;
+      dragging = true;
+      navigator.vibrate?.(30);
+      mouse('down left');
+    }, HOLD_MS);
   }
   padFingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   padMaxFingers = Math.max(padMaxFingers, padFingers.size);
 });
+
+// Last finger off (or the touch was cancelled): drop what was being dragged.
+function padEnd() {
+  clearTimeout(holdTimer);
+  if (!dragging) return false;
+  dragging = false;
+  // Now, not in a frame: a hidden page (home gesture mid-drag) runs no frames and would keep the button down.
+  cancelAnimationFrame(moveFrame);
+  flushMove();
+  mouse('up left');
+  return true;
+}
 pad.addEventListener('pointermove', (e) => {
   const last = padFingers.get(e.pointerId);
   if (!last) return;
@@ -282,12 +302,15 @@ pad.addEventListener('pointermove', (e) => {
 });
 pad.addEventListener('pointerup', (e) => {
   if (!padFingers.delete(e.pointerId) || padFingers.size) return;
+  if (padEnd()) return;
   if (padTravel < 10 && performance.now() - padStart < 250) {
     navigator.vibrate?.(10);
     mouse(`click ${padMaxFingers >= 2 ? 'right' : 'left'}`);
   }
 });
-pad.addEventListener('pointercancel', (e) => padFingers.delete(e.pointerId));
+pad.addEventListener('pointercancel', (e) => {
+  if (padFingers.delete(e.pointerId) && !padFingers.size) padEnd();
+});
 
 for (const b of document.querySelectorAll('[data-click]')) b.onclick = () => mouse(`click ${b.dataset.click}`);
 $('#t-mouse').addEventListener('click', () => mouse()); // connect early so the first touch isn't lost

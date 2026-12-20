@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace PlasmaRemote.Tests;
 
-// Every request here must be rejected before anything runs on the desktop.
+// Every request here must be rejected before anything runs on the desktop (or go to a fake socket).
 public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     HttpClient Client(string? origin = "http://localhost")
@@ -76,6 +78,41 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         Assert.Equal([new(2, 0, 5), new(2, 1, -3), new(0, 0, 0)], Pointer.Parse("move 5 -3")!);
         Assert.Equal([new(2, 8, -1), new(0, 0, 0)], Pointer.Parse("scroll -1")!);
         Assert.Equal([new(1, 0x113, 1), new(0, 0, 0), new(1, 0x113, 0), new(0, 0, 0)], Pointer.Parse("click back")!);
+        Assert.Equal([new(1, 0x110, 1), new(0, 0, 0)], Pointer.Parse("down left")!);
+        Assert.Equal([new(1, 0x110, 0), new(0, 0, 0)], Pointer.Parse("up left")!);
+    }
+
+    [Fact]
+    public async Task DroppedConnectionReleasesAHeldButton()
+    {
+        // A fake ydotoold socket: nothing reaches the desktop.
+        var path = Path.Combine(Path.GetTempPath(), $"ydotool-test-{Guid.NewGuid():N}");
+        using var fake = new Socket(AddressFamily.Unix, SocketType.Dgram, ProtocolType.Unspecified);
+        fake.Bind(new UnixDomainSocketEndPoint(path));
+        Environment.SetEnvironmentVariable("YDOTOOL_SOCKET", path);
+        try
+        {
+            var client = factory.Server.CreateWebSocketClient();
+            client.ConfigureRequest = r => r.Headers.Origin = "http://localhost";
+            var ws = await client.ConnectAsync(new Uri("ws://localhost/pointer"), default);
+            await ws.SendAsync("down left"u8.ToArray(), WebSocketMessageType.Text, true, default);
+            ws.Abort(); // the phone vanishes mid-drag
+
+            var received = new List<(int Code, int Value)>();
+            var buffer = new byte[24];
+            fake.ReceiveTimeout = 2000;
+            while (received.Count < 4)
+            {
+                Assert.Equal(24, fake.Receive(buffer)); // throws after 2 s if the release never comes
+                received.Add((BitConverter.ToUInt16(buffer, 18), BitConverter.ToInt32(buffer, 20)));
+            }
+            Assert.Equal([(0x110, 1), (0, 0), (0x110, 0), (0, 0)], received);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("YDOTOOL_SOCKET", null);
+            File.Delete(path);
+        }
     }
 
     [Theory]
@@ -84,6 +121,8 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     [InlineData("move 1.5 2")]
     [InlineData("click power")]
     [InlineData("click middle")]
+    [InlineData("down power")]
+    [InlineData("up")]
     [InlineData("scroll 0 -1")]
     [InlineData("key 29")]
     [InlineData("")]

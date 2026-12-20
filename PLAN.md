@@ -78,9 +78,13 @@ en el log del sistema cada 1–2 s.
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.
 - **Pestaña Media:** play/pausa, anterior, siguiente y volumen.
 - **Zona de gestos:** un área táctil.
-- **Pestaña Ratón:** touchpad (1 dedo mueve, toque = clic, 2 dedos = scroll, toque con 2 dedos = clic derecho)
+- **Pestaña Ratón:** touchpad (1 dedo mueve, toque = clic, mantener quieto 0,4 s = arrastrar con el botón
+  izquierdo pulsado, 2 dedos = scroll, toque con 2 dedos = clic derecho)
   y botones Atrás / Adelante (botones laterales del ratón). Usa un WebSocket (`/pointer`): un `POST` por
-  movimiento sería lento. El backend escribe los eventos directamente en el socket de `ydotoold`.
+  movimiento sería lento. El backend escribe los eventos directamente en el socket de `ydotoold`, y si la
+  conexión se corta a mitad de un arrastre suelta el botón.
+- **Botón de pánico 🔒** a la izquierda de las pestañas, siempre visible: bloquea la sesión (`ksmserver` /
+  `Lock Session`).
 
 ## 6. Gestos (valores fijos en el código; archivo de configuración después del MVP)
 
@@ -130,8 +134,7 @@ capturas: si choca, cambiar ese gesto en el código.
 - Gestos, vibración háptica al tocar, tema oscuro (sale de los colores del sistema).
 
 **Fase 4 — Extras (opcional)**
-- Lo que quedó fuera del MVP (sección 2), perfiles por contexto, macros, botón de pánico
-  (bloquear sesión con el atajo `ksmserver` / `Lock Session`).
+- Lo que quedó fuera del MVP (sección 2), perfiles por contexto, macros.
 
 ## 9. Estructura del repo
 

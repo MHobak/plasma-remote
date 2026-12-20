@@ -133,17 +133,31 @@ app.Map("/pointer", async (HttpContext ctx) =>
     if (!ctx.WebSockets.IsWebSocketRequest) return Results.BadRequest();
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
     using var ydotoold = Pointer.Connect();
-    var buffer = new byte[128];
-    while (true)
+    var held = new HashSet<ushort>(); // buttons a drag left down
+    try
     {
-        var received = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
-        if (received.MessageType == WebSocketMessageType.Close) break;
-        if (!received.EndOfMessage || Pointer.Parse(Encoding.ASCII.GetString(buffer, 0, received.Count)) is not { } events)
+        var buffer = new byte[128];
+        while (true)
         {
-            await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "bad message", ctx.RequestAborted);
-            break;
+            var received = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+            if (received.MessageType == WebSocketMessageType.Close) break;
+            if (!received.EndOfMessage || Pointer.Parse(Encoding.ASCII.GetString(buffer, 0, received.Count)) is not { } events)
+            {
+                await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "bad message", ctx.RequestAborted);
+                break;
+            }
+            foreach (var e in events)
+            {
+                ydotoold.Send(Pointer.Encode(e));
+                if (e.Type == Pointer.Key && e.Value == 1) held.Add(e.Code);
+                if (e.Type == Pointer.Key && e.Value == 0) held.Remove(e.Code);
+            }
         }
-        foreach (var e in events) ydotoold.Send(Pointer.Encode(e));
+    }
+    finally
+    {
+        // The phone dropped mid-drag (screen off, network gone): never leave a button stuck down on the PC.
+        foreach (var code in held) foreach (var e in Pointer.Release(code)) ydotoold.Send(Pointer.Encode(e));
     }
     return Results.Empty;
 });
@@ -279,14 +293,18 @@ public static class Pointer
         return socket;
     }
 
-    /// <summary>"move dx dy", "scroll notches" or "click button" as input events. Null for anything else.</summary>
+    /// <summary>"move dx dy", "scroll notches", "click button", "down button" or "up button" (drag) as input events. Null for anything else.</summary>
     public static Event[]? Parse(string message) => message.Split(' ') switch
     {
         ["move", var x, var y] when Delta(x, out var dx) && Delta(y, out var dy) => [new(Rel, RelX, dx), new(Rel, RelY, dy), Sync],
         ["scroll", var n] when Delta(n, out var notches) => [new(Rel, RelWheel, notches), Sync],
-        ["click", var b] when Buttons.TryGetValue(b, out var code) => [new(Key, code, 1), Sync, new(Key, code, 0), Sync],
+        ["click", var b] when Buttons.TryGetValue(b, out var code) => [new(Key, code, 1), Sync, .. Release(code)],
+        ["down", var b] when Buttons.TryGetValue(b, out var code) => [new(Key, code, 1), Sync],
+        ["up", var b] when Buttons.TryGetValue(b, out var code) => Release(code),
         _ => null,
     };
+
+    public static Event[] Release(ushort code) => [new(Key, code, 0), Sync];
 
     static bool Delta(string text, out int value) => int.TryParse(text, out value) && value is >= -1000 and <= 1000;
 

@@ -17,7 +17,7 @@
   nav { display: flex; gap: 4px; padding: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); border-top: 1px solid GrayText; }
   [role="tablist"] { flex: 1; display: flex; gap: 4px; min-width: 0; }
   nav button { flex: 1 1 auto; min-width: 0; padding: 0 2px; font-size: 0.8rem; } /* auto: long labels get more room */
-  #t-keys { flex: 0 0 48px; font-size: 1.3rem; }
+  #t-keys, #lock { flex: 0 0 44px; font-size: 1.2rem; }
   main { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
   h2 { font-size: 1rem; margin: 14px 4px 6px; }
   .row { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -70,7 +70,7 @@
     <div id="gesture-legend" class="grid"></div>
   </section>
   <section id="tab-mouse" role="tabpanel" aria-labelledby="t-mouse" hidden>
-    <div id="pad" aria-hidden="true"><p>1 dedo: mover y tocar para clic · 2 dedos: scroll y tocar para clic derecho</p></div>
+    <div id="pad" aria-hidden="true"><p>1 dedo: mover, tocar para clic, mantener quieto para arrastrar · 2 dedos: scroll y tocar para clic derecho</p></div>
     <button id="air" aria-pressed="false">Mantener para apuntar (air mouse)</button>
     <div class="grid">
       <button data-click="back">Atrás</button>
@@ -99,6 +99,8 @@
 </div>
 <!-- Tabs at the bottom, within reach of the thumb holding the phone. -->
 <nav>
+  <!-- Panic button: left end, away from the right thumb, so it is not hit by accident. -->
+  <button id="lock" data-shortcut="lock" aria-label="Bloquear la PC">🔒</button>
   <div role="tablist">
     <button role="tab" aria-selected="true" aria-controls="tab-windows" id="t-windows">Ventanas</button>
     <button role="tab" aria-selected="false" aria-controls="tab-media" id="t-media">Media</button>
