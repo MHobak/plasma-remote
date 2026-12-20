@@ -110,6 +110,18 @@ async function refreshOutputs() {
   lastWindows = ''; // headings show the rotation, so redraw them
 }
 
+// --- Media: what is playing (titles come from other apps: textContent only) ---
+async function refreshMedia() {
+  try {
+    const now = await api('GET', '/media'); // null (204) when nothing has a title
+    $('#np-title').textContent = now?.title ?? 'Nada sonando';
+    $('#np-artist').textContent = now?.artist ?? '';
+    $('#np-state').textContent = now ? (now.playing ? 'Sonando' : 'En pausa') : '';
+  } catch (e) {
+    report(e);
+  }
+}
+
 // --- Tabs ---
 for (const tab of document.querySelectorAll('[role="tab"]')) {
   tab.onclick = () => {
@@ -119,6 +131,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
     }
     if (tab.id === 't-outputs') refreshOutputs();
     if (tab.id === 't-windows') refreshWindows();
+    if (tab.id === 't-media') refreshMedia();
   };
 }
 
@@ -134,7 +147,9 @@ showKeys(localStorage.getItem('keys-open') === 'true');
 // --- Media and other shortcuts ---
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-shortcut]');
-  if (button) post(`/shortcuts/${button.dataset.shortcut}`);
+  if (!button) return;
+  post(`/shortcuts/${button.dataset.shortcut}`);
+  if (button.closest('#tab-media')) setTimeout(refreshMedia, 400); // the player takes a moment to switch tracks
 });
 
 // --- Keys: sticky modifiers apply to the next key, then release ---
@@ -351,7 +366,9 @@ air.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press 
 // --- Start ---
 refreshOutputs().then(refreshWindows);
 setInterval(() => {
-  if (document.visibilityState === 'visible' && !$('#tab-windows').hidden) refreshWindows();
+  if (document.visibilityState !== 'visible') return;
+  if (!$('#tab-windows').hidden) refreshWindows();
+  if (!$('#tab-media').hidden) refreshMedia();
 }, 1500);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshWindows();

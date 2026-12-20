@@ -207,3 +207,14 @@ tailscale serve --https=443 off     # quitarlo
 - Arrastre con el touchpad (mantener quieto 0,4 s) y botón de bloqueo 🔒 probados en el S25: funcionan.
   Chrome en Android no cancela la pulsación larga sobre el touchpad.
 - La barra de teclas recuerda si quedó abierta al cerrar y reabrir la app en el S25.
+
+## Lo que suena (MPRIS)
+
+- Reproductores en el bus de sesión: `org.mpris.MediaPlayer2.*`. Aparecen los de KDE Connect (lo que suena en el
+  teléfono: se descartan), `chromium.instanceN` (título crudo de la página, sin artista) y
+  `plasma-browser-integration` (la misma pestaña con título y canal limpios). Con el mismo estado se prefiere
+  la integración, como el widget de Plasma. `playerctl` no está instalado; no hace falta.
+- Tmds.DBus 0.95: un método `GetAsync(string)` en una interfaz `[DBusInterface("org.mpris.MediaPlayer2.Player")]`
+  se convierte en `Properties.Get` sobre esa interfaz. Declarar la interfaz `org.freedesktop.DBus.Properties`
+  con `GetAsync(string, string)` falla al crear el proxy.
+- `GET /media` responde en ~4 ms. Probado: una pestaña de YouTube en pausa sale con título, canal y "En pausa".

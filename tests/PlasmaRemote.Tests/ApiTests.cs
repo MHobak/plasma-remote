@@ -179,4 +179,41 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         Assert.Equal("¡", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("unsupported").GetString());
     }
+
+    static (string, string, IDictionary<string, object>) Player(string status, string? title, params string[] artists) =>
+        Named("org.mpris.MediaPlayer2.vlc", status, title, artists);
+
+    static (string, string, IDictionary<string, object>) Named(string name, string status, string? title, params string[] artists)
+    {
+        var metadata = new Dictionary<string, object> { ["xesam:artist"] = artists };
+        if (title != null) metadata["xesam:title"] = title;
+        return (name, status, metadata);
+    }
+
+    [Fact]
+    public void MediaShowsThePlayingPlayerFirst()
+    {
+        Assert.Equal(new Media.NowPlaying("B", "Y, Z", true),
+            Media.Pick([Player("Paused", "A", "X"), Player("Playing", "B", "Y", "Z"), Player("Stopped", "C")]));
+        Assert.Equal(new Media.NowPlaying("A", "X", false), Media.Pick([Player("Stopped", "C"), Player("Paused", "A", "X")]));
+    }
+
+    [Fact]
+    public void MediaIsEmptyWithoutATitledPlayer()
+    {
+        Assert.Null(Media.Pick([]));
+        Assert.Null(Media.Pick([Player("Stopped", "C"), Player("Playing", null), Player("Playing", "")]));
+        Assert.Equal("", Media.Pick([("vlc", "Playing", new Dictionary<string, object> { ["xesam:title"] = "T" })])!.Artist);
+    }
+
+    [Fact]
+    public void MediaPrefersPlasmaBrowserIntegrationOverTheSameTabFromTheBrowser()
+    {
+        var raw = Named("org.mpris.MediaPlayer2.chromium.instance2091", "Paused", "(23) Video - YouTube");
+        var clean = Named("org.mpris.MediaPlayer2.plasma-browser-integration", "Paused", "Video", "Channel");
+        Assert.Equal(new Media.NowPlaying("Video", "Channel", false), Media.Pick([raw, clean]));
+        // Still, another browser that is playing beats a paused tab.
+        var playing = Named("org.mpris.MediaPlayer2.chromium.instance7", "Playing", "Song");
+        Assert.Equal("Song", Media.Pick([clean, playing])!.Title);
+    }
 }

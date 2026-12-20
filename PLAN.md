@@ -22,7 +22,7 @@ sin usar el táctil como touchpad. KDE Connect funciona, pero se queda corto:
 5. **Gestos:** gestos táctiles mapeados a acciones (ver sección 6).
 6. **Estado en vivo:** la lista de ventanas se actualiza sola (consulta cada 1–2 s mientras la PWA está visible).
 
-Fuera del MVP: miniaturas o contenido de pantalla, iOS, título y artista del reproductor, encender o
+Fuera del MVP: miniaturas o contenido de pantalla, iOS, encender o
 apagar monitores, cerrar ventanas desde el teléfono, iconos reales,
 gestos configurables, eventos en vivo por script KWin persistente (opción B).
 
@@ -76,7 +76,8 @@ en el log del sistema cada 1–2 s.
   (tocas Ctrl y luego C = Ctrl+C). Arriba, un campo "Escribir texto…" + Enviar manda texto completo
   (autocorrector y dictado del teléfono) como teclas: letras, números, signos, acentos, ñ y ü; ¿ ¡ y emojis no.
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.
-- **Pestaña Media:** play/pausa, anterior, siguiente y volumen.
+- **Pestaña Media:** título, artista y estado de lo que suena (MPRIS por D-Bus, consultado cada 1,5 s
+  mientras la pestaña está visible), play/pausa, anterior, siguiente y volumen.
 - **Zona de gestos:** un área táctil.
 - **Pestaña Ratón:** touchpad (1 dedo mueve, toque = clic, mantener quieto 0,4 s = arrastrar con el botón
   izquierdo pulsado, 2 dedos = scroll, toque con 2 dedos = clic derecho)

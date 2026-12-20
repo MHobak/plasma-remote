@@ -113,6 +113,8 @@ app.MapPost("/shortcuts/{name}", async (string name) =>
     return Results.NoContent();
 });
 
+app.MapGet("/media", async () => Media.Pick(await Media.PlayersAsync()) is { } now ? Results.Ok(now) : Results.NoContent());
+
 // Text from the phone keyboard, sent as key presses (never through the clipboard: Klipper would keep passwords).
 app.MapPost("/type", async ([FromBody] string text) =>
 {
@@ -370,4 +372,57 @@ public static class Typing
             .. chord.SelectMany(k => new[] { new Pointer.Event(Pointer.Key, (ushort)k, 1), Pointer.Sync }),
             .. chord.Reverse().SelectMany(k => new[] { new Pointer.Event(Pointer.Key, (ushort)k, 0), Pointer.Sync })]).ToArray())];
     }
+}
+
+/// <summary>What is playing, read from the MPRIS players on the session bus.</summary>
+public static class Media
+{
+    const string Prefix = "org.mpris.MediaPlayer2.";
+    static readonly Lazy<Task<Connection>> Bus = new(async () =>
+    {
+        var connection = new Connection(Address.Session);
+        await connection.ConnectAsync();
+        return connection;
+    });
+
+    // Tmds.DBus turns GetAsync into org.freedesktop.DBus.Properties.Get on this interface.
+    [DBusInterface("org.mpris.MediaPlayer2.Player")]
+    public interface IPlayer : IDBusObject
+    {
+        Task<object> GetAsync(string property);
+    }
+
+    public record NowPlaying(string Title, string Artist, bool Playing);
+
+    public static async Task<List<(string Name, string Status, IDictionary<string, object> Metadata)>> PlayersAsync()
+    {
+        var bus = await Bus.Value;
+        var players = new List<(string, string, IDictionary<string, object>)>();
+        // KDE Connect players are the phone's own media: the phone already shows those.
+        foreach (var name in (await bus.ListServicesAsync()).Where(n => n.StartsWith(Prefix) && !n.StartsWith(Prefix + "kdeconnect")))
+        {
+            var player = bus.CreateProxy<IPlayer>(name, "/org/mpris/MediaPlayer2");
+            try
+            {
+                // A hung player must not hold up the phone's poll.
+                var status = (string)await player.GetAsync("PlaybackStatus").WaitAsync(TimeSpan.FromSeconds(1));
+                var metadata = (IDictionary<string, object>)await player.GetAsync("Metadata").WaitAsync(TimeSpan.FromSeconds(1));
+                players.Add((name, status, metadata));
+            }
+            catch (Exception e) when (e is DBusException or TimeoutException or InvalidCastException) { } // quit mid-read, or broken
+        }
+        return players;
+    }
+
+    /// <summary>The playing player, else a paused one; null if none has a title.</summary>
+    /// <remarks>A browser tab shows up twice: as the browser's own player (raw page title) and through Plasma's
+    /// browser integration (clean title and artist). On a tie the integration wins, as in Plasma's own widget.</remarks>
+    public static NowPlaying? Pick(IEnumerable<(string Name, string Status, IDictionary<string, object> Metadata)> players) => players
+        .Where(p => p.Status is "Playing" or "Paused" && p.Metadata.TryGetValue("xesam:title", out var t) && t is string { Length: > 0 })
+        .OrderBy(p => p.Status == "Playing" ? 0 : 1)
+        .ThenBy(p => p.Name == Prefix + "plasma-browser-integration" ? 0 : 1)
+        .Select(p => new NowPlaying((string)p.Metadata["xesam:title"],
+            p.Metadata.TryGetValue("xesam:artist", out var a) && a is string[] artists ? string.Join(", ", artists) : "",
+            p.Status == "Playing"))
+        .FirstOrDefault();
 }
