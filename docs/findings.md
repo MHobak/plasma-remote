@@ -134,3 +134,19 @@ Estado actual:
 - [x] Salida de un script temporal: `callDBus` hacia el objeto D-Bus del backend (Tmds.DBus 0.95.2).
   `GET /windows` tarda ~25 ms (la primera llamada ~200 ms, al abrir la conexión D-Bus).
 - [ ] `Walk Through Windows` por `invokeShortcut` sin Alt pulsado: ¿cambia de ventana o deja el selector abierto?
+
+## Tailscale (1.106.6)
+
+```sh
+sudo tailscale up --operator=mike   # o abrir el enlace de `tailscale status` y luego `sudo tailscale set --operator=mike`
+tailscale serve --bg 5247           # https://<equipo>.<tailnet>.ts.net → http://127.0.0.1:5247, solo tailnet
+tailscale serve --https=443 off     # quitarlo
+```
+
+- `tailscale serve` **conserva el `Host`** (`*.ts.net`): un `POST` con el `Origin` real pasa el filtro
+  (404 en un atajo inexistente) y uno con `Origin` ajeno da 403. Certificado HTTPS válido.
+- El primer acceso tarda unos segundos mientras Tailscale obtiene el certificado.
+- `--operator=mike` permite usar `tailscale serve` sin `sudo`.
+- `sudo` no funciona desde el `!` de Claude Code (pide huella o contraseña sin terminal): usar Konsole.
+- Aviso de salud en este PC: systemd-resolved y NetworkManager mal enlazados, MagicDNS puede no resolver
+  nombres **en el PC**. No afecta al teléfono. Para probar desde el PC: `curl --resolve <nombre>:443:<IP tailscale>`.
