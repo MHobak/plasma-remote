@@ -23,7 +23,7 @@ sin usar el táctil como touchpad. KDE Connect funciona, pero se queda corto:
 6. **Estado en vivo:** la lista de ventanas se actualiza sola (consulta cada 1–2 s mientras la PWA está visible).
 
 Fuera del MVP: miniaturas o contenido de pantalla, iOS, título y artista del reproductor, encender o
-apagar monitores, acciones al mantener presionado (minimizar, maximizar, cerrar, mover), iconos reales,
+apagar monitores, cerrar ventanas desde el teléfono, iconos reales,
 gestos configurables, eventos en vivo por script KWin persistente (opción B).
 
 ## 3. Arquitectura
@@ -70,6 +70,8 @@ en el log del sistema cada 1–2 s.
 
 - **Pestaña Ventanas (principal):** una sección por monitor (nombre + orientación).
   Cada ventana es un botón grande con título y la inicial de la app. Un toque la activa.
+  El botón ⋯ (o mantener pulsada la ventana) abre un panel desde abajo: minimizar o restaurar,
+  maximizar o tamaño normal, y mover a cada otro monitor. Cerrar queda fuera a propósito.
 - **Pestañas abajo** (zona del pulgar) y **barra de teclas plegable** con el botón ⌨, oculta al abrir: Esc, Tab, flechas, Enter y modificadores Ctrl/Alt/Super/Shift "pegajosos"
   (tocas Ctrl y luego C = Ctrl+C).
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.

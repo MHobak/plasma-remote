@@ -30,10 +30,17 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     }
 
     [Theory]
-    [InlineData("not-a-guid")]
-    [InlineData("x%22);callDBus(%22a%22);(%22")]
-    public async Task WindowIdMustBeAGuid(string id) =>
-        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsync($"/windows/{id}/activate", null)).StatusCode);
+    [InlineData("not-a-guid/activate")]
+    [InlineData("x%22);callDBus(%22a%22);(%22/maximize")]
+    [InlineData("not-a-guid/move/DP-1")]
+    public async Task WindowIdMustBeAGuid(string path) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsync($"/windows/{path}", null)).StatusCode);
+
+    [Theory]
+    [InlineData("close")]
+    [InlineData("w.closeWindow()")]
+    public async Task UnknownWindowActionIsNotFound(string action) =>
+        Assert.Equal(HttpStatusCode.NotFound, (await Client().PostAsync($"/windows/{Guid.NewGuid()}/{action}", null)).StatusCode);
 
     [Fact]
     public async Task UnknownShortcutIsNotFound() =>

@@ -20,7 +20,7 @@ The installed service runs a self-contained build from `~/.local/share/plasma-re
 
 ## How the backend works
 
-Everything is in `src/PlasmaRemote/Program.cs`. Settings that matter (URL, allowed hosts, web root) are set in code, never read from the current directory. Outside tools are started with `Cli.Exec`, which passes arguments as a list, never through a shell. `KWin.Run(expression)` writes a temporary KWin script that sends `JSON.stringify(expression)` back with `callDBus` to the backend's own D-Bus object (`org.plasmaremote.Backend`, via Tmds.DBus), then unloads it. A JS error in the script shows up as a 2 s timeout. The D-Bus connection opens on first use, so the tests run without a session bus.
+Everything is in `src/PlasmaRemote/Program.cs`. Settings that matter (URL, allowed hosts, web root) are set in code, never read from the current directory. Outside tools are started with `Cli.Exec`, which passes arguments as a list, never through a shell. `KWin.Run(expression)` writes a temporary KWin script that sends `JSON.stringify(expression)` back with `callDBus` to the backend's own D-Bus object (`org.plasmaremote.Backend`, via Tmds.DBus), then unloads it. `KWin.OnWindow(guid, script)` wraps a fixed action (from the `windowActions` list) around the window with that id. A JS error in the script shows up as a 2 s timeout. The D-Bus connection opens on first use, so the tests run without a session bus.
 
 The touchpad uses a WebSocket (`/pointer`) instead of POSTs: text messages (`move dx dy`, `scroll notches`, `click left|right|back|forward`) are checked by `Pointer.Parse` and written as raw `struct input_event`s to ydotoold's socket, with no process per movement. The Origin check covers the WebSocket handshake too (it is a GET).
 

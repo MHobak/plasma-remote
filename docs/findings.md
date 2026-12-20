@@ -181,3 +181,12 @@ tailscale serve --https=443 off     # quitarlo
 - Tercera prueba: el air mouse funciona bien en las cuatro direcciones con el S25 en vertical.
 - Uso con una mano (S25): pestañas abajo y barra de teclas plegable (botón ⌨) probadas; funcionan bien,
   incluido el campo "Letra…" con el teclado del teléfono abierto.
+
+## Acciones de ventana
+
+- En un script de KWin: `w.minimized = true`, `w.setMaximize(true, true)` / `w.setMaximize(false, false)`,
+  `workspace.sendClientToScreen(w, output)` con `output` de `workspace.screens` (cada uno con `.name`).
+  `w.maximizeMode === 3` es "maximizada en los dos ejes".
+- Probado con una ventana de Konsole propia por `POST /windows/{id}/...`: maximizar, tamaño normal,
+  minimizar, restaurar, mover a HDMI-A-1 y volver a DP-1 dieron 204 y el estado cambió; monitor
+  desconocido e id inexistente dieron 404.

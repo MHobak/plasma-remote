@@ -60,12 +60,35 @@ function renderWindows(windows) {
         // Captions come from other apps: textContent only, never innerHTML.
         const button = el('button', { className: w.active ? 'window active' : 'window' },
           el('span', { className: 'initial', textContent: (w.app.split('.').pop()[0] ?? '?').toUpperCase(), ariaHidden: 'true' }),
-          el('span', { className: 'caption', textContent: w.minimized ? `${w.caption} · minimizada` : w.caption }));
-        button.onclick = () => post(`/windows/${encodeURIComponent(w.id)}/activate`).then(refreshWindows);
-        return button;
+          el('span', { className: 'caption', textContent: [w.caption, w.minimized && 'minimizada', w.maximized && 'maximizada'].filter(Boolean).join(' · ') }));
+        button.onclick = () => windowAction(w, 'activate');
+        button.oncontextmenu = (e) => { e.preventDefault(); openWindowMenu(w); }; // long press: same menu as ⋯
+        const more = el('button', { className: 'more', textContent: '⋯', ariaLabel: `Opciones de ${w.caption}` });
+        more.onclick = () => openWindowMenu(w);
+        return el('div', { className: 'row' }, button, more);
       }),
     ];
   }));
+}
+
+const windowAction = (w, action) => post(`/windows/${encodeURIComponent(w.id)}/${action}`).then(refreshWindows);
+
+function openWindowMenu(w) {
+  const menu = $('#window-menu');
+  const item = (label, action) => {
+    const button = el('button', { textContent: label });
+    button.onclick = () => { menu.close(); windowAction(w, action); };
+    return button;
+  };
+  const names = outputs.filter((o) => o.enabled).map((o) => o.name); // connected but switched off: KWin can't use it
+  $('#menu-title').textContent = w.caption;
+  $('#menu-actions').replaceChildren(
+    w.minimized ? item('Restaurar', 'activate') : item('Minimizar', 'minimize'),
+    w.maximized ? item('Tamaño normal', 'restore') : item('Maximizar', 'maximize'),
+    ...names.filter((n) => n !== w.output).map((n) => item(`Mover a ${n}`, `move/${encodeURIComponent(n)}`)),
+    el('button', { textContent: 'Cancelar', onclick: () => menu.close() }),
+  );
+  menu.showModal();
 }
 
 // --- Outputs ---

@@ -42,23 +42,32 @@ app.UseStaticFiles();
 app.MapGet("/windows", async () => Results.Content(await KWin.Run("""
     workspace.windowList().filter(w => w.normalWindow).map(w => ({
         id: w.internalId.toString(), caption: w.caption, app: w.resourceClass, output: w.output.name,
-        desktops: w.desktops.map(d => d.name), minimized: w.minimized, active: w.active }))
+        desktops: w.desktops.map(d => d.name), minimized: w.minimized, maximized: w.maximizeMode === 3, active: w.active }))
     """), "application/json"));
 
-app.MapPost("/windows/{id}/activate", async (string id) =>
+// Each action is fixed script text run with the window as `w`.
+var windowActions = new Dictionary<string, string>
 {
-    // The id goes into script text: only the re-formatted GUID may reach it, never the raw input.
+    ["activate"] = "w.minimized = false; workspace.activeWindow = w;",
+    ["minimize"] = "w.minimized = true;",
+    ["maximize"] = "w.setMaximize(true, true);",
+    ["restore"] = "w.setMaximize(false, false);",
+};
+app.MapPost("/windows/{id}/{action}", async (string id, string action) =>
+{
     if (!Guid.TryParse(id, out var guid)) return Results.BadRequest();
-    var found = await KWin.Run($$"""
-        (() => {
-            const w = workspace.windowList().find(w => w.internalId.toString() === "{{guid:B}}");
-            if (!w) return false;
-            w.minimized = false;
-            workspace.activeWindow = w;
-            return true;
-        })()
-        """);
-    return found == "true" ? Results.NoContent() : Results.NotFound();
+    if (!windowActions.TryGetValue(action, out var script)) return Results.NotFound();
+    return await KWin.OnWindow(guid, script) ? Results.NoContent() : Results.NotFound();
+});
+
+app.MapPost("/windows/{id}/move/{output}", async (string id, string output) =>
+{
+    if (!Guid.TryParse(id, out var guid)) return Results.BadRequest();
+    // The name goes into script text too: only a name KWin itself reported may reach it.
+    var screens = JsonSerializer.Deserialize<string[]>(await KWin.Run("workspace.screens.map(s => s.name)"))!;
+    if (!screens.Contains(output)) return Results.NotFound();
+    var ok = await KWin.OnWindow(guid, $"workspace.sendClientToScreen(w, workspace.screens.find(s => s.name === {JsonSerializer.Serialize(output)}));");
+    return ok ? Results.NoContent() : Results.NotFound();
 });
 
 app.MapGet("/outputs", async () => Results.Content(await Cli.Exec("kscreen-doctor", "-j"), "application/json"));
@@ -178,6 +187,17 @@ public static class KWin
         await connection.RegisterObjectAsync(new Receiver());
         await connection.RegisterServiceAsync(Service);
     });
+
+    /// <summary>Runs fixed script text with `w` set to the window; false if no window has that id.</summary>
+    /// <remarks>The id goes into script text: only the re-formatted GUID may reach it, never the raw input.</remarks>
+    public static async Task<bool> OnWindow(Guid id, string script) => await Run($$"""
+        (() => {
+            const w = workspace.windowList().find(w => w.internalId.toString() === "{{id:B}}");
+            if (!w) return false;
+            {{script}}
+            return true;
+        })()
+        """) == "true";
 
     /// <summary>Runs a JS expression as a temporary KWin script and returns it as JSON, sent back over D-Bus.</summary>
     public static async Task<string> Run(string expression)
