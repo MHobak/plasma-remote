@@ -121,8 +121,8 @@ capturas: si choca, cambiar ese gesto en el código.
 **Fase 2 — PWA MVP** — hecha y probada en el teléfono (`src/PlasmaRemote/wwwroot`), instalada como app y como servicio `systemd --user`
 - Pestaña Ventanas + barra de teclas + Media + Monitores. Instalable con HTTPS (`tailscale serve`).
 
-**Fase 3 — Gestos y pulido**
-- Gestos, vibración háptica al tocar, tema oscuro.
+**Fase 3 — Gestos y pulido** — hecha (pestaña Gestos, `wwwroot/gestures.js`); falta probar los gestos en el teléfono
+- Gestos, vibración háptica al tocar, tema oscuro (sale de los colores del sistema).
 
 **Fase 4 — Extras (opcional)**
 - Lo que quedó fuera del MVP (sección 2), perfiles por contexto, macros, botón de pánico

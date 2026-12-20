@@ -133,7 +133,9 @@ Estado actual:
 - Script KWin persistente con eventos (opción B): fuera del MVP, la PWA consulta la lista cada 1–2 s.
 - [x] Salida de un script temporal: `callDBus` hacia el objeto D-Bus del backend (Tmds.DBus 0.95.2).
   `GET /windows` tarda ~25 ms (la primera llamada ~200 ms, al abrir la conexión D-Bus).
-- [ ] `Walk Through Windows` por `invokeShortcut` sin Alt pulsado: ¿cambia de ventana o deja el selector abierto?
+- [x] `Walk Through Windows` por `invokeShortcut` sin Alt pulsado: cambia de ventana y el foco se queda,
+  igual que un Alt+Tab rápido (alterna entre las dos ventanas más recientes). En las primeras pruebas el
+  foco volvía a Chrome a los ~2 s, pero era actividad del usuario: una activación directa nunca se revirtió.
 
 ## Tailscale (1.106.6)
 

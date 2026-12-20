@@ -24,6 +24,10 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
   #keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid GrayText; }
   #keys input { grid-column: span 2; padding: 0 12px; background: Field; color: FieldText; }
+  #tab-gestures:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 6px; }
+  #gesture-zone { flex: 1; min-height: 220px; display: grid; place-items: center; border: 2px dashed GrayText; border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #gesture-legend { grid-template-columns: repeat(3, 1fr); }
+  #gesture-legend button { min-height: 44px; font-size: 0.8rem; white-space: pre-line; }
   #status:empty { display: none; }
   #status { margin: 0; padding: 8px 12px; background: Mark; color: MarkText; }
 </style>
@@ -32,6 +36,7 @@
 <nav role="tablist">
   <button role="tab" aria-selected="true" aria-controls="tab-windows" id="t-windows">Ventanas</button>
   <button role="tab" aria-selected="false" aria-controls="tab-media" id="t-media">Media</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-gestures" id="t-gestures">Gestos</button>
   <button role="tab" aria-selected="false" aria-controls="tab-outputs" id="t-outputs">Monitores</button>
 </nav>
 <p id="status" role="status"></p>
@@ -50,6 +55,10 @@
       <button data-shortcut="volume-up">Subir</button>
     </div>
   </section>
+  <section id="tab-gestures" role="tabpanel" aria-labelledby="t-gestures" hidden>
+    <div id="gesture-zone" aria-hidden="true"><p id="gesture-label">Haz un gesto aquí</p></div>
+    <div id="gesture-legend" class="grid"></div>
+  </section>
   <section id="tab-outputs" role="tabpanel" aria-labelledby="t-outputs" hidden></section>
 </main>
 <div id="keys">
@@ -66,6 +75,7 @@
   <button data-key="right" aria-label="Flecha derecha">→</button>
   <button data-key="enter" style="grid-column: span 4">Enter</button>
 </div>
+<script src="gestures.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

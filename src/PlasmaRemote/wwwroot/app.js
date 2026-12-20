@@ -134,6 +134,51 @@ typeField.addEventListener('input', () => {
   else if (ch) showError(`Tecla no disponible: ${ch}`);
 });
 
+// --- Gestures (classify() and the gesture table live in gestures.js) ---
+const zone = $('#gesture-zone');
+const gestureLabel = $('#gesture-label');
+const touches = new Map(); // pointerId -> {x0, y0, x, y, up}
+let lastTap = 0;
+
+zone.addEventListener('pointerdown', (e) => {
+  touches.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, up: false });
+});
+zone.addEventListener('pointermove', (e) => {
+  const t = touches.get(e.pointerId);
+  if (t) Object.assign(t, { x: e.clientX, y: e.clientY });
+});
+zone.addEventListener('pointercancel', () => touches.clear());
+zone.addEventListener('pointerup', (e) => {
+  const t = touches.get(e.pointerId);
+  if (!t) return;
+  t.up = true;
+  if (![...touches.values()].every((t) => t.up)) return; // wait for the last finger
+  let name = classify([...touches.values()]);
+  touches.clear();
+  if (name === 'tap') {
+    const now = performance.now();
+    name = now - lastTap < 350 ? 'double-tap' : null;
+    lastTap = name ? 0 : now;
+  }
+  const gesture = gestures[name];
+  if (!gesture) return;
+  navigator.vibrate?.(15);
+  gestureLabel.textContent = gesture[1];
+  post(`/shortcuts/${gesture[0]}`);
+});
+
+// The legend doubles as buttons, so every gesture action also works without gestures.
+$('#gesture-legend').replaceChildren(...Object.values(gestures).map(([shortcut, action, how]) => {
+  const button = el('button', { textContent: `${how}\n${action}` });
+  button.dataset.shortcut = shortcut;
+  return button;
+}));
+
+// Short buzz on every button press.
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) navigator.vibrate?.(10);
+});
+
 // --- Start ---
 refreshOutputs().then(refreshWindows);
 setInterval(() => {
