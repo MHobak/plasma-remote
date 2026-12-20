@@ -162,3 +162,13 @@ tailscale serve --https=443 off     # quitarlo
 - Servicio `systemd --user` instalado: recibe `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` y
   `XDG_RUNTIME_DIR` de Plasma, y todo funciona igual que en desarrollo.
 - Los 9 gestos funcionan con dedos reales en el S25 (incluido el de 3 dedos: One UI no lo intercepta).
+
+## Puntero (touchpad)
+
+- `ydotoold` acepta `struct input_event` crudos (24 bytes: timeval a cero, `u16` tipo, `u16` código,
+  `s32` valor) en su socket de datagramas `$XDG_RUNTIME_DIR/.ydotool_socket`. Enviarlos directamente
+  tarda microsegundos, frente a ~25 ms por proceso `ydotool`.
+- KWin aplica la aceleración del ratón al dispositivo virtual: 100 px relativos movieron el puntero 184 px.
+- Botones laterales: `BTN_SIDE` (0x113) = atrás, `BTN_EXTRA` (0x114) = adelante; scroll con `REL_WHEEL` (8).
+- El WebSocket pasa por `tailscale serve` (handshake 101). Origin ajeno o ausente → 403.
+- Leer la posición del puntero para comprobarlo: script KWin con `print(workspace.cursorPos.x + "," + workspace.cursorPos.y)`.

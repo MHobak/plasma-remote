@@ -1,5 +1,9 @@
 using System.Collections.Concurrent;
+using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Mvc;
@@ -17,10 +21,13 @@ builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localho
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 var app = builder.Build();
 
-// No token (the tailnet is the auth), so a web page open in the PC's browser must not be able to POST to localhost.
+app.UseWebSockets();
+
+// No token (the tailnet is the auth), so a web page open in the PC's browser must not be able to POST to localhost
+// or open the pointer socket (a WebSocket handshake is a GET, so it needs its own check).
 app.Use(async (ctx, next) =>
 {
-    if (HttpMethods.IsPost(ctx.Request.Method) &&
+    if ((HttpMethods.IsPost(ctx.Request.Method) || ctx.WebSockets.IsWebSocketRequest) &&
         !(Uri.TryCreate(ctx.Request.Headers.Origin, UriKind.Absolute, out var origin) && origin.Authority == ctx.Request.Host.Value))
     {
         ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -95,6 +102,27 @@ app.MapPost("/shortcuts/{name}", async (string name) =>
     await Cli.Exec("qdbus6", "org.kde.kglobalaccel", $"/component/{s.Component}",
         "org.kde.kglobalaccel.Component.invokeShortcut", s.Name);
     return Results.NoContent();
+});
+
+// Touchpad: a long-lived socket, since one POST per finger movement would be too slow.
+app.Map("/pointer", async (HttpContext ctx) =>
+{
+    if (!ctx.WebSockets.IsWebSocketRequest) return Results.BadRequest();
+    using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+    using var ydotoold = Pointer.Connect();
+    var buffer = new byte[128];
+    while (true)
+    {
+        var received = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+        if (received.MessageType == WebSocketMessageType.Close) break;
+        if (!received.EndOfMessage || Pointer.Parse(Encoding.ASCII.GetString(buffer, 0, received.Count)) is not { } events)
+        {
+            await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "bad message", ctx.RequestAborted);
+            break;
+        }
+        foreach (var e in events) ydotoold.Send(Pointer.Encode(e));
+    }
+    return Results.Empty;
 });
 
 app.Run();
@@ -191,5 +219,49 @@ public static class KWin
             if (Pending.TryGetValue(token, out var tcs)) tcs.TrySetResult(result);
             return Task.CompletedTask;
         }
+    }
+}
+
+public static class Pointer
+{
+    public readonly record struct Event(ushort Type, ushort Code, int Value);
+
+    const ushort Syn = 0, Key = 1, Rel = 2, RelX = 0, RelY = 1, RelWheel = 8;
+    static readonly Event Sync = new(Syn, 0, 0);
+    // Linux input-event-codes; back/forward are the side buttons mice use for history navigation.
+    static readonly Dictionary<string, ushort> Buttons = new()
+    {
+        ["left"] = 0x110, ["right"] = 0x111, ["back"] = 0x113, ["forward"] = 0x114,
+    };
+
+    /// <summary>Talks to ydotoold directly: no process per movement.</summary>
+    public static Socket Connect()
+    {
+        var path = Environment.GetEnvironmentVariable("YDOTOOL_SOCKET")
+            ?? Path.Combine(Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") ?? "/tmp", ".ydotool_socket");
+        var socket = new Socket(AddressFamily.Unix, SocketType.Dgram, ProtocolType.Unspecified);
+        socket.Connect(new UnixDomainSocketEndPoint(path));
+        return socket;
+    }
+
+    /// <summary>"move dx dy", "scroll notches" or "click button" as input events. Null for anything else.</summary>
+    public static Event[]? Parse(string message) => message.Split(' ') switch
+    {
+        ["move", var x, var y] when Delta(x, out var dx) && Delta(y, out var dy) => [new(Rel, RelX, dx), new(Rel, RelY, dy), Sync],
+        ["scroll", var n] when Delta(n, out var notches) => [new(Rel, RelWheel, notches), Sync],
+        ["click", var b] when Buttons.TryGetValue(b, out var code) => [new(Key, code, 1), Sync, new(Key, code, 0), Sync],
+        _ => null,
+    };
+
+    static bool Delta(string text, out int value) => int.TryParse(text, out value) && value is >= -1000 and <= 1000;
+
+    /// <summary>struct input_event on 64-bit Linux: a zero timeval (the kernel stamps the time), type, code, value.</summary>
+    public static byte[] Encode(Event e)
+    {
+        var bytes = new byte[24];
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(16), e.Type);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(18), e.Code);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(20), e.Value);
+        return bytes;
     }
 }

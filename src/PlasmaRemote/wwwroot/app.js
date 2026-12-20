@@ -179,6 +179,72 @@ document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('button')) navigator.vibrate?.(10);
 });
 
+// --- Mouse: touchpad and side buttons over one WebSocket (a POST per movement would lag) ---
+const SPEED = 2; // phone px -> desktop px, before KWin's own pointer acceleration
+const SCROLL_STEP = 30; // finger px per wheel notch
+let socket;
+
+function mouse(message) {
+  if (socket?.readyState === WebSocket.OPEN) return message && socket.send(message); // no message = just connect
+  if (!socket || socket.readyState >= WebSocket.CLOSING) {
+    socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/pointer`);
+    socket.onclose = (e) => { if (e.code !== 1000) showError('Ratón desconectado, toca de nuevo para reconectar'); };
+  }
+  if (message) socket.addEventListener('open', () => socket.send(message), { once: true });
+}
+
+// Batch moves to one message per frame; keep the fractions for the next frame.
+const pendingMove = { x: 0, y: 0 };
+let moveFrame = 0;
+function queueMove(dx, dy) {
+  pendingMove.x += dx * SPEED;
+  pendingMove.y += dy * SPEED;
+  moveFrame ||= requestAnimationFrame(() => {
+    moveFrame = 0;
+    const x = Math.round(pendingMove.x), y = Math.round(pendingMove.y);
+    pendingMove.x -= x;
+    pendingMove.y -= y;
+    if (x || y) mouse(`move ${x} ${y}`);
+  });
+}
+
+const pad = $('#pad');
+const padFingers = new Map(); // pointerId -> last {x, y}
+let padStart = 0, padTravel = 0, padMaxFingers = 0, scrollRest = 0;
+
+pad.addEventListener('pointerdown', (e) => {
+  if (!padFingers.size) {
+    padStart = performance.now();
+    padTravel = padMaxFingers = scrollRest = 0;
+  }
+  padFingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  padMaxFingers = Math.max(padMaxFingers, padFingers.size);
+});
+pad.addEventListener('pointermove', (e) => {
+  const last = padFingers.get(e.pointerId);
+  if (!last) return;
+  const dx = e.clientX - last.x, dy = e.clientY - last.y;
+  Object.assign(last, { x: e.clientX, y: e.clientY });
+  padTravel += Math.abs(dx) + Math.abs(dy);
+  if (padFingers.size === 1) return queueMove(dx, dy);
+  if (e.pointerId !== padFingers.keys().next().value) return; // two fingers: follow only the first one
+  scrollRest += dy;
+  const notches = Math.trunc(scrollRest / SCROLL_STEP);
+  scrollRest -= notches * SCROLL_STEP;
+  if (notches) mouse(`scroll ${notches}`); // fingers up scroll the page down, like a phone
+});
+pad.addEventListener('pointerup', (e) => {
+  if (!padFingers.delete(e.pointerId) || padFingers.size) return;
+  if (padTravel < 10 && performance.now() - padStart < 250) {
+    navigator.vibrate?.(10);
+    mouse(`click ${padMaxFingers >= 2 ? 'right' : 'left'}`);
+  }
+});
+pad.addEventListener('pointercancel', (e) => padFingers.delete(e.pointerId));
+
+for (const b of document.querySelectorAll('[data-click]')) b.onclick = () => mouse(`click ${b.dataset.click}`);
+$('#t-mouse').addEventListener('click', () => mouse()); // connect early so the first touch isn't lost
+
 // --- Start ---
 refreshOutputs().then(refreshWindows);
 setInterval(() => {

@@ -75,7 +75,9 @@ en el log del sistema cada 1–2 s.
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.
 - **Pestaña Media:** play/pausa, anterior, siguiente y volumen.
 - **Zona de gestos:** un área táctil.
-- **[DECIDIR]** si se agrega un modo "touchpad" de respaldo para casos raros (fuera del MVP).
+- **Pestaña Ratón:** touchpad (1 dedo mueve, toque = clic, 2 dedos = scroll, toque con 2 dedos = clic derecho)
+  y botones Atrás / Adelante (botones laterales del ratón). Usa un WebSocket (`/pointer`): un `POST` por
+  movimiento sería lento. El backend escribe los eventos directamente en el socket de `ydotoold`.
 
 ## 6. Gestos (valores fijos en el código; archivo de configuración después del MVP)
 
@@ -142,7 +144,7 @@ plasma-remote/
 
 ## 10. Preguntas abiertas [DECIDIR]
 
-1. ¿Modo touchpad de respaldo? (fuera del MVP)
-2. Nombre final del proyecto.
+1. Nombre final del proyecto.
+2. ¿"Air mouse" con los sensores del teléfono (`DeviceMotionEvent.rotationRate`) sobre el canal del touchpad? Viable; pendiente de probar como experimento.
 
-Decidido: HTTPS y acceso fuera de casa con `tailscale serve`; frontend en JavaScript sin compilación.
+Decidido: HTTPS y acceso fuera de casa con `tailscale serve`; frontend en JavaScript sin compilación; touchpad sí.

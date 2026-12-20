@@ -52,6 +52,41 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         Assert.Equal(["29:1", "46:1", "46:0", "29:0"], Keys.ToArgs(["ctrl", "c"])!);
 
     [Theory]
+    [InlineData("https://evil.example")]
+    [InlineData(null)]
+    public async Task PointerSocketFromAnotherOriginIsForbidden(string? origin)
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        if (origin != null) client.ConfigureRequest = r => r.Headers.Origin = origin;
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync(new Uri("ws://localhost/pointer"), default));
+        Assert.Contains("403", error.Message);
+    }
+
+    [Fact]
+    public void PointerMessagesBecomeInputEvents()
+    {
+        Assert.Equal([new(2, 0, 5), new(2, 1, -3), new(0, 0, 0)], Pointer.Parse("move 5 -3")!);
+        Assert.Equal([new(2, 8, -1), new(0, 0, 0)], Pointer.Parse("scroll -1")!);
+        Assert.Equal([new(1, 0x113, 1), new(0, 0, 0), new(1, 0x113, 0), new(0, 0, 0)], Pointer.Parse("click back")!);
+    }
+
+    [Theory]
+    [InlineData("move 5")]
+    [InlineData("move 5 9999")]
+    [InlineData("move 1.5 2")]
+    [InlineData("click power")]
+    [InlineData("click middle")]
+    [InlineData("scroll 0 -1")]
+    [InlineData("key 29")]
+    [InlineData("")]
+    public void BadPointerMessagesAreRefused(string message) => Assert.Null(Pointer.Parse(message));
+
+    [Fact]
+    public void InputEventsAreEncodedAsLinuxStructs() =>
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0xFD, 0xFF, 0xFF, 0xFF],
+            Pointer.Encode(new(2, 1, -3)));
+
+    [Theory]
     [InlineData]
     [InlineData("ctrl", "C")]
     [InlineData("ctrl", null)]
