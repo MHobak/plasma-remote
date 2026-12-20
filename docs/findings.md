@@ -1,0 +1,133 @@
+# Fase 0 — Hallazgos
+
+Equipo de prueba: CachyOS, Plasma/KWin **6.8.4**, sesión **Wayland** (`XDG_SESSION_TYPE=wayland`),
+.NET SDK **10.0.402** (`~/.dotnet`). Fecha: 2026-12-19.
+
+## Resumen
+
+| Pieza | Estado | Comando / detalle |
+|---|---|---|
+| Listar ventanas (opción A) | ✅ | Script KWin temporal, ver abajo |
+| Activar ventana (opción A) | ✅ ~17 ms | Script temporal con `workspace.activeWindow = w` |
+| Eventos KWin → backend (opción B) | ✅ parcial | `callDBus` sale de KWin (visto con `dbus-monitor`); falta el receptor en .NET |
+| Atajos de KWin | ✅ | `invokeShortcut` sobre `kglobalaccel` |
+| Multimedia y volumen | ✅ | Atajos de `kglobalaccel`, sin `playerctl` |
+| Título y artista (MPRIS) | ✅ | Propiedades D-Bus de `org.mpris.MediaPlayer2.*` |
+| Monitores | ✅ | `kscreen-doctor -j` para leer; rotación en ~25–35 ms |
+| Teclas (`ydotool`) | ✅ ~25 ms | `ydotool key <código>:1 <código>:0` con el servicio `ydotool` del usuario |
+
+## Ventanas
+
+Cargar, ejecutar y descargar un script KWin por D-Bus:
+
+```sh
+id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /ruta/absoluta/script.js nombre)
+qdbus6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run
+qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript nombre
+```
+
+- `print()` del script va al journal: `journalctl --user -t kwin_wayland -o cat`.
+- La ruta del script tiene que ser absoluta.
+
+Listar (solo ventanas normales):
+
+```js
+for (const w of workspace.windowList()) if (w.normalWindow)
+  print(w.internalId + " | " + w.output.name + " | " + w.resourceClass + " | " + w.desktopFileName
+        + " | " + w.desktops.map(d => d.name) + " | min=" + w.minimized + " | act=" + w.active + " | " + w.caption);
+```
+
+Campos confirmados: `internalId` (UUID entre llaves), `caption`, `resourceClass`, `desktopFileName`,
+`output.name` (`DP-1`, `HDMI-A-1`), `desktops[]`, `minimized`, `active`. Con dos monitores cada ventana
+sale con su monitor correcto.
+
+Activar: `workspace.activeWindow = w`. El ciclo completo cargar → ejecutar → descargar tarda
+**16–17 ms** (5 mediciones), así que un script temporal por comando es suficiente.
+
+**Iconos:** `w.icon` no se puede enviar por D-Bus. Hay que resolverlo desde `desktopFileName`
+(archivo `.desktop` → clave `Icon=` → tema de iconos). Fuera del MVP.
+
+### Opción B (eventos)
+
+`callDBus(servicio, ruta, interfaz, método, args...)` funciona desde el script:
+
+```js
+callDBus("org.plasmaremote.Probe", "/", "org.plasmaremote.Probe", "Ping", "hello-from-kwin");
+```
+
+`dbus-monitor --session "destination='org.plasmaremote.Probe'"` recibió la llamada con el argumento.
+Falta: un servicio D-Bus en .NET (Tmds.DBus) que la reciba, y el script persistente con
+`windowAdded`, `windowRemoved` y `windowActivated`.
+
+Conclusión: **B para los eventos (KWin → backend) y A para los comandos (backend → KWin).**
+
+## Atajos de KWin y Plasma
+
+```sh
+qdbus6 org.kde.kglobalaccel /component/<componente> org.kde.kglobalaccel.Component.invokeShortcut "<Nombre>"
+# listar nombres:
+qdbus6 org.kde.kglobalaccel /component/<componente> org.kde.kglobalaccel.Component.shortcutNames
+```
+
+| Componente | Nombres útiles |
+|---|---|
+| `kwin` | `Overview`, `Expose`, `ExposeAll`, `Show Desktop`, `Walk Through Windows` (+ `(Reverse)`), `Switch to Desktop N`, `Window One Desktop to the Left/Right` |
+| `mediacontrol` | `playpausemedia`, `nextmedia`, `previousmedia`, `stopmedia` |
+| `kmix` | `increase_volume`, `decrease_volume`, `*_small` |
+| `ksmserver` | `Lock Session` (botón de pánico) |
+
+## MPRIS (título y artista)
+
+```sh
+busctl --user list | grep org.mpris.MediaPlayer2
+busctl --user get-property <player> /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus
+busctl --user get-property <player> /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Metadata
+```
+
+`PlaybackStatus` y `Metadata` son **propiedades**: con `qdbus6 ... Player.PlaybackStatus` da `UnknownMethod`.
+Hay varios reproductores a la vez (Chromium, KDE Connect, plasma-browser-integration), así que hay que
+elegir uno; por ejemplo, el que esté en `Playing`.
+
+## Teclas (ydotool 1.0.4)
+
+```sh
+systemctl --user start ydotool      # demonio; socket en /run/user/1000/.ydotool_socket (0600)
+ydotool key 58:1 58:0               # pulsar y soltar Caps Lock
+ydotool key 29:1 46:1 46:0 29:0     # Ctrl+C: modificador abajo, tecla, tecla arriba, modificador arriba
+```
+
+- Prueba: Caps Lock dos veces. El LED (`/sys/class/leds/*::capslock/brightness`) pasó de 0 a 1 y
+  volvió a 0. Cada llamada tarda ~25 ms. El dispositivo aparece como `ydotoold virtual device`.
+- Los códigos son los de `linux/input-event-codes.h` (posición física, no carácter): Esc 1, Tab 15,
+  Enter 28, Ctrl izq. 29, Shift izq. 42, Alt izq. 56, Super izq. 125, flechas 103/108/105/106.
+  Para combinaciones no usar `ydotool type`, que depende de la distribución del teclado.
+- **Acceso a `/dev/uinput`:** no hace falta el grupo `input` ni una regla udev propia. Las reglas
+  `40-kdeconnect-uinput.rules` y `60-steam-input.rules` ya ponen `TAG+="uaccess"`, que le da al usuario
+  de la sesión activa una ACL `user:mike:rw-`. Si se desinstalan KDE Connect y Steam, hará falta una
+  regla con `uaccess` en `deploy/`.
+- El servicio `ydotool` viene instalado pero desactivado. El servicio del backend debería declarar
+  `Wants=ydotool.service` y `After=ydotool.service`.
+
+## Monitores
+
+```sh
+kscreen-doctor -j   # JSON: outputs[].id, name, enabled, rotation, pos, size
+kscreen-doctor output.<nombre>.rotation.<normal|left|right|inverted>
+```
+
+Estado actual:
+
+| id | nombre | rotación | posición | tamaño |
+|---|---|---|---|---|
+| 1 | HDMI-A-1 | 8 (`right`) | 3072,0 | 1440x2560 |
+| 2 | DP-1 | 1 (`normal`) | 0,311 | 3840x2160 (escala 1.25) |
+
+- En el JSON, `rotation` usa la enumeración de KScreen: 1 = normal, 2 = left, 4 = inverted, 8 = right.
+- El `id` cambió al conectar el segundo monitor (DP-1 pasó de 1 a 2). **Usar el nombre, no el id.**
+- Rotación probada: `output.DP-1.rotation.left` (24 ms, `rotation` pasó a 2) y de vuelta a `normal`
+  (36 ms, `rotation` 1). La posición de ambos monitores quedó igual que antes.
+- No se probó si al girar un monitor el otro se mueve para no solaparse; Plasma no pide confirmación.
+
+## Pendiente
+
+- [ ] Receptor D-Bus en .NET para `callDBus` y script KWin persistente con eventos.
