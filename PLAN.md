@@ -41,8 +41,8 @@ gestos configurables, eventos en vivo por script KWin persistente (opción B).
 
 - **Backend:** un solo proyecto ASP.NET Core minimal API en .NET 10 (LTS), corriendo como servicio
   `systemd --user` dentro de la sesión gráfica (necesita el bus de sesión de D-Bus y `WAYLAND_DISPLAY`).
-  Todo se hace llamando a `qdbus6`, `kscreen-doctor` y `ydotool` con argumentos fijos. En principio sin
-  librería D-Bus; puede hacer falta Tmds.DBus para recibir la salida de los scripts (ver sección 4).
+  Todo se hace llamando a `qdbus6`, `kscreen-doctor` y `ydotool` con argumentos fijos;
+  Tmds.DBus solo para recibir la salida de los scripts KWin (ver sección 4).
 - **Estado en vivo:** la PWA consulta `GET /windows` cada 1–2 s mientras está visible. Sin SSE ni WebSocket.
 - **Frontend:** PWA instalable en Android, archivos estáticos servidos por el mismo backend (`wwwroot`).
   **[DECIDIR]** vanilla TS + Vite, o Blazor WASM. **Recomendado:** JavaScript sin paso de compilación
@@ -62,8 +62,9 @@ gestos configurables, eventos en vivo por script KWin persistente (opción B).
 | Fallback de teclas | Portal `org.freedesktop.portal.RemoteDesktop` | Solo si `ydotool` deja de funcionar |
 
 Datos por ventana: `internalId`, `caption`, `resourceClass`, `output.name` (monitor), escritorio virtual,
-minimizada sí/no, activa sí/no. El script temporal escribe con `print()` al journal; para que el backend
-reciba la salida hay que validar cómo leerla (journal o `callDBus` hacia el backend).
+minimizada sí/no, activa sí/no. El script temporal devuelve su resultado con `callDBus` a un objeto D-Bus
+del backend (`org.plasmaremote.Backend`). Leer el journal se descartó: escribiría la lista de ventanas
+en el log del sistema cada 1–2 s.
 
 ## 5. UI de la PWA (borrador)
 
@@ -111,7 +112,7 @@ capturas: si choca, cambiar ese gesto en el código.
 
 **Fase 0 — Validación** — terminada, ver `docs/findings.md`.
 
-**Fase 1 — Backend MVP**
+**Fase 1 — Backend MVP** — hecha (`src/PlasmaRemote/Program.cs`, `deploy/plasma-remote.service`)
 - Minimal API + servicio systemd de usuario (`Wants=ydotool.service`).
 - Endpoints: `GET /windows`, `POST /windows/{id}/activate`, `GET /outputs`,
   `POST /outputs/{name}/rotate/{dir}`, `POST /keys` (combinación como JSON),

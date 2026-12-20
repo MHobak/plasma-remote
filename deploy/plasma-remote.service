@@ -1,0 +1,15 @@
+# Install: dotnet publish src/PlasmaRemote -c Release -r linux-x64 --self-contained -o ~/.local/share/plasma-remote
+#          cp deploy/plasma-remote.service ~/.config/systemd/user/ && systemctl --user enable --now plasma-remote
+[Unit]
+Description=Plasma Remote backend
+# Needs the session bus and WAYLAND_DISPLAY, which Plasma exports to the user manager at login.
+PartOf=graphical-session.target
+After=graphical-session.target ydotool.service
+Wants=ydotool.service
+
+[Service]
+ExecStart=%h/.local/share/plasma-remote/PlasmaRemote
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

@@ -131,5 +131,6 @@ Estado actual:
 ## Pendiente
 
 - Script KWin persistente con eventos (opción B): fuera del MVP, la PWA consulta la lista cada 1–2 s.
-- [ ] Cómo recibe el backend la salida de un script temporal: leer el journal, o `callDBus` hacia un
-  servicio D-Bus propio (Tmds.DBus). Primer paso de la Fase 1.
+- [x] Salida de un script temporal: `callDBus` hacia el objeto D-Bus del backend (Tmds.DBus 0.95.2).
+  `GET /windows` tarda ~25 ms (la primera llamada ~200 ms, al abrir la conexión D-Bus).
+- [ ] `Walk Through Windows` por `invokeShortcut` sin Alt pulsado: ¿cambia de ventana o deja el selector abierto?

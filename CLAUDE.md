@@ -4,9 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-There is no code yet. Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. Phase 1 (backend) is next.
+Plasma Remote lets an Android phone (a PWA) control a KDE Plasma desktop on Wayland with several monitors. `PLAN.md` (in Spanish) is the single source for scope, architecture, endpoints and open decisions (marked **[DECIDIR]**: do not implement anything that depends on one until the user decides it). `docs/findings.md` has the exact commands verified in Phase 0. Read both before proposing code. The Phase 1 backend exists; Phase 2 (PWA) is next.
 
-There are no build, lint or test commands yet. Add them to this file when the project is scaffolded.
+## Commands
+
+```sh
+dotnet build                                   # whole solution (PlasmaRemote.slnx)
+dotnet test                                    # tests/PlasmaRemote.Tests
+dotnet test --filter WindowIdMustBeAGuid       # one test
+dotnet run --project src/PlasmaRemote          # http://localhost:5247; must run inside the Plasma session
+```
+
+Installing as a service: see the comment at the top of `deploy/plasma-remote.service`. Local `curl` POSTs need `-H 'Origin: http://localhost:5247'`.
+
+## How the backend works
+
+Everything is in `src/PlasmaRemote/Program.cs`. Outside tools are started with `Cli.Exec`, which passes arguments as a list, never through a shell. `KWin.Run(expression)` writes a temporary KWin script that sends `JSON.stringify(expression)` back with `callDBus` to the backend's own D-Bus object (`org.plasmaremote.Backend`, via Tmds.DBus), then unloads it. A JS error in the script shows up as a 2 s timeout. The D-Bus connection opens on first use, so the tests run without a session bus.
+
+Tests (`tests/PlasmaRemote.Tests/ApiTests.cs`) only send requests that must be rejected before anything runs on the desktop. Keep it that way: a test that passes validation would really press keys, rotate monitors or lock the session.
 
 ## Non-obvious rules
 
