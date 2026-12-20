@@ -145,6 +145,5 @@ plasma-remote/
 ## 10. Preguntas abiertas [DECIDIR]
 
 1. Nombre final del proyecto.
-2. ¿Se queda el "air mouse"? Experimento hecho (botón "Mantener para apuntar" en la pestaña Ratón, `airDelta` en `gestures.js`). Funciona en el S25 en vertical tras corregir ejes y signos (ver `docs/findings.md`). Falta decidir si se queda.
 
-Decidido: HTTPS y acceso fuera de casa con `tailscale serve`; frontend en JavaScript sin compilación; touchpad sí.
+Decidido: HTTPS y acceso fuera de casa con `tailscale serve`; frontend en JavaScript sin compilación; touchpad sí; air mouse sí (botón "Mantener para apuntar", calibrado en el S25 en vertical).
