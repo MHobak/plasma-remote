@@ -203,3 +203,4 @@ tailscale serve --https=443 off     # quitarlo
 - Enviadas todas de golpe al socket de ydotoold, las letras compuestas (á, ñ, ü) llegaron **antes** que el
   resto. Con 10 ms entre caracteres llegan en orden: 88 caracteres con todos los casos difíciles, escritos en
   una ventana de Konsole propia, llegaron idénticos en 0,93 s.
+- Campo "Escribir texto…" probado en el S25: funciona.
