@@ -161,3 +161,4 @@ tailscale serve --https=443 off     # quitarlo
 - Chrome ofreció instalar la app **sin service worker** (solo manifiesto + iconos).
 - Servicio `systemd --user` instalado: recibe `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` y
   `XDG_RUNTIME_DIR` de Plasma, y todo funciona igual que en desarrollo.
+- Los 9 gestos funcionan con dedos reales en el S25 (incluido el de 3 dedos: One UI no lo intercepta).
