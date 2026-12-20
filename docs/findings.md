@@ -206,3 +206,4 @@ tailscale serve --https=443 off     # quitarlo
 - Campo "Escribir texto…" probado en el S25: funciona, también en Chrome (acentos y ñ incluidos).
 - Arrastre con el touchpad (mantener quieto 0,4 s) y botón de bloqueo 🔒 probados en el S25: funcionan.
   Chrome en Android no cancela la pulsación larga sobre el touchpad.
+- La barra de teclas recuerda si quedó abierta al cerrar y reabrir la app en el S25.
