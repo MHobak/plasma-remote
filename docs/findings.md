@@ -179,3 +179,5 @@ tailscale serve --https=443 off     # quitarlo
   antigua de MDN). Inclinar hacia arriba = +alpha; girar a la izquierda = -beta. Segunda prueba: el eje horizontal salía
   invertido, lo que indica que `accelerationIncludingGravity` apunta hacia abajo en el S25 (y ≈ -9,8 en vertical).
 - Tercera prueba: el air mouse funciona bien en las cuatro direcciones con el S25 en vertical.
+- Uso con una mano (S25): pestañas abajo y barra de teclas plegable (botón ⌨) probadas; funcionan bien,
+  incluido el campo "Letra…" con el teclado del teléfono abierto.

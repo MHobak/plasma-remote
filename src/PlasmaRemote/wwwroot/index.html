@@ -14,15 +14,17 @@
   body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
   button, input { font: inherit; min-height: 52px; border-radius: 10px; border: 1px solid GrayText; background: ButtonFace; color: ButtonText; }
   button[aria-pressed="true"], button[aria-selected="true"], .window.active { background: Highlight; color: HighlightText; }
-  [role="tablist"] { display: flex; gap: 4px; padding: 6px; }
-  [role="tablist"] button { flex: 1; min-width: 0; padding: 0 2px; font-size: 0.85rem; }
+  nav { display: flex; gap: 4px; padding: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); border-top: 1px solid GrayText; }
+  [role="tablist"] { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  nav button { flex: 1 1 auto; min-width: 0; padding: 0 2px; font-size: 0.8rem; } /* auto: long labels get more room */
+  #t-keys { flex: 0 0 48px; font-size: 1.3rem; }
   main { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
   h2 { font-size: 1rem; margin: 14px 4px 6px; }
   .window { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 6px; padding: 8px 12px; text-align: left; }
   .window .initial { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; border: 2px solid currentColor; }
   .window .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
-  #keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid GrayText; }
+  #keys:not([hidden]) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; border-top: 1px solid GrayText; }
   #keys input { grid-column: span 2; padding: 0 12px; background: Field; color: FieldText; }
   #tab-gestures:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 6px; }
   #gesture-zone { flex: 1; min-height: 220px; display: grid; place-items: center; border: 2px dashed GrayText; border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -36,13 +38,6 @@
 </style>
 </head>
 <body>
-<nav role="tablist">
-  <button role="tab" aria-selected="true" aria-controls="tab-windows" id="t-windows">Ventanas</button>
-  <button role="tab" aria-selected="false" aria-controls="tab-media" id="t-media">Media</button>
-  <button role="tab" aria-selected="false" aria-controls="tab-gestures" id="t-gestures">Gestos</button>
-  <button role="tab" aria-selected="false" aria-controls="tab-mouse" id="t-mouse">Ratón</button>
-  <button role="tab" aria-selected="false" aria-controls="tab-outputs" id="t-outputs">Monitores</button>
-</nav>
 <p id="status" role="status"></p>
 <main>
   <section id="tab-windows" role="tabpanel" aria-labelledby="t-windows"></section>
@@ -73,7 +68,7 @@
   </section>
   <section id="tab-outputs" role="tabpanel" aria-labelledby="t-outputs" hidden></section>
 </main>
-<div id="keys">
+<div id="keys" hidden>
   <button data-mod="ctrl" aria-pressed="false">Ctrl</button>
   <button data-mod="alt" aria-pressed="false">Alt</button>
   <button data-mod="shift" aria-pressed="false">Shift</button>
@@ -87,6 +82,17 @@
   <button data-key="right" aria-label="Flecha derecha">→</button>
   <button data-key="enter" style="grid-column: span 4">Enter</button>
 </div>
+<!-- Tabs at the bottom, within reach of the thumb holding the phone. -->
+<nav>
+  <div role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="tab-windows" id="t-windows">Ventanas</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-media" id="t-media">Media</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-gestures" id="t-gestures">Gestos</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-mouse" id="t-mouse">Ratón</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-outputs" id="t-outputs">Monitores</button>
+  </div>
+  <button id="t-keys" aria-pressed="false" aria-controls="keys" aria-label="Teclado">⌨</button>
+</nav>
 <script src="gestures.js"></script>
 <script src="app.js"></script>
 </body>

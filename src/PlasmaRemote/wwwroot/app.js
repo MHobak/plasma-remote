@@ -99,6 +99,13 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
   };
 }
 
+// Key bar folds away so the pad and the gesture zone can use the bottom of the screen.
+$('#t-keys').onclick = () => {
+  const keys = $('#keys');
+  keys.hidden = !keys.hidden;
+  $('#t-keys').setAttribute('aria-pressed', !keys.hidden);
+};
+
 // --- Media and other shortcuts ---
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-shortcut]');

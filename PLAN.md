@@ -70,7 +70,7 @@ en el log del sistema cada 1–2 s.
 
 - **Pestaña Ventanas (principal):** una sección por monitor (nombre + orientación).
   Cada ventana es un botón grande con título y la inicial de la app. Un toque la activa.
-- **Barra fija inferior:** Esc, Tab, flechas, Enter y modificadores Ctrl/Alt/Super/Shift "pegajosos"
+- **Pestañas abajo** (zona del pulgar) y **barra de teclas plegable** con el botón ⌨, oculta al abrir: Esc, Tab, flechas, Enter y modificadores Ctrl/Alt/Super/Shift "pegajosos"
   (tocas Ctrl y luego C = Ctrl+C).
 - **Pestaña Monitores:** cada salida con botones de rotación y un "volver a normal" siempre visible.
 - **Pestaña Media:** play/pausa, anterior, siguiente y volumen.
