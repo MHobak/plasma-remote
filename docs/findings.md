@@ -229,3 +229,4 @@ tailscale serve --https=443 off     # quitarlo
   `48x48/apps`): el índice toma cualquier ruta con `/apps/` y prefiere SVG, luego el PNG más grande.
 - El índice se construye en la primera petición (0,24 s); después cada icono sale en ~1 ms. Chrome, Alacritty,
   VS Code, Dolphin y Brave salen de candy-icons, como en el escritorio.
+- Iconos probados en el S25: se ven en la lista de ventanas.
