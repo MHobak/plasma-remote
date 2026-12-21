@@ -44,6 +44,8 @@
   #tab-mouse:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 6px; }
   #pad { flex: 1; min-height: 220px; display: grid; place-items: center; padding: 16px; text-align: center; color: GrayText; border: 2px solid GrayText; border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
   #air { touch-action: none; user-select: none; -webkit-user-select: none; }
+  /* Media sits at the bottom, within reach of the thumb; the empty space goes on top. */
+  #tab-media:not([hidden]) { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; padding-bottom: 6px; }
   #now-playing { display: grid; gap: 2px; margin: 0 4px 10px; }
   #now-playing strong { overflow-wrap: anywhere; }
   #np-artist, #np-state { color: GrayText; }
