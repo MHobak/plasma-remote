@@ -58,8 +58,11 @@ function renderWindows(windows) {
       el('h2', { textContent: rotation ? `${name} · ${rotationLabels[rotation]}` : name }),
       ...groups.get(name).map((w) => {
         // Captions come from other apps: textContent only, never innerHTML.
+        const initial = el('span', { className: 'initial', textContent: (w.app.split('.').pop()[0] ?? '?').toUpperCase(), ariaHidden: 'true' });
+        const icon = el('img', { className: 'initial', alt: '', src: `/icons/${encodeURIComponent(w.desktopFile || w.app)}` });
+        icon.onerror = () => icon.replaceWith(initial); // no icon found: the app's initial, as before
         const button = el('button', { className: w.active ? 'window active' : 'window' },
-          el('span', { className: 'initial', textContent: (w.app.split('.').pop()[0] ?? '?').toUpperCase(), ariaHidden: 'true' }),
+          icon,
           el('span', { className: 'caption', textContent: [w.caption, w.minimized && 'minimizada', w.maximized && 'maximizada'].filter(Boolean).join(' · ') }));
         button.onclick = () => windowAction(w, 'activate');
         button.oncontextmenu = (e) => { e.preventDefault(); openWindowMenu(w); }; // long press: same menu as ⋯

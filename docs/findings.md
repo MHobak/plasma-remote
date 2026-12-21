@@ -219,3 +219,13 @@ tailscale serve --https=443 off     # quitarlo
   con `GetAsync(string, string)` falla al crear el proxy.
 - `GET /media` responde en ~4 ms. Probado: una pestaña de YouTube en pausa sale con título, canal y "En pausa".
 - Probado en el S25: la pestaña Media muestra lo que suena en la PC y se actualiza al cambiar de canción.
+
+## Iconos de las aplicaciones
+
+- KWin da `w.desktopFileName` (`google-chrome`, `Alacritty`, `com.microsoft.VSCode`): el nombre del archivo
+  `.desktop`, cuyo `Icon=` da el nombre del icono (`vscode` para VS Code).
+- Tema: `kreadconfig6 --file kdeglobals --group Icons --key Theme` = `candy-icons` (en `~/.local/share/icons`),
+  que hereda `breeze-dark,Adwaita,hicolor`. Las carpetas cambian entre temas (`apps/scalable`, `apps/48`,
+  `48x48/apps`): el índice toma cualquier ruta con `/apps/` y prefiere SVG, luego el PNG más grande.
+- El índice se construye en la primera petición (0,24 s); después cada icono sale en ~1 ms. Chrome, Alacritty,
+  VS Code, Dolphin y Brave salen de candy-icons, como en el escritorio.

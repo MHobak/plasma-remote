@@ -41,7 +41,7 @@ app.UseStaticFiles();
 
 app.MapGet("/windows", async () => Results.Content(await KWin.Run("""
     workspace.windowList().filter(w => w.normalWindow).map(w => ({
-        id: w.internalId.toString(), caption: w.caption, app: w.resourceClass, output: w.output.name,
+        id: w.internalId.toString(), caption: w.caption, app: w.resourceClass, desktopFile: w.desktopFileName, output: w.output.name,
         desktops: w.desktops.map(d => d.name), minimized: w.minimized, maximized: w.maximizeMode === 3, active: w.active }))
     """), "application/json"));
 
@@ -111,6 +111,17 @@ app.MapPost("/shortcuts/{name}", async (string name) =>
     await Cli.Exec("qdbus6", "org.kde.kglobalaccel", $"/component/{s.Component}",
         "org.kde.kglobalaccel.Component.invokeShortcut", s.Name);
     return Results.NoContent();
+});
+
+// The app's icon from the desktop's icon theme. The name only picks a file name inside the icon folders.
+app.MapGet("/icons/{app}", async (string app, HttpContext ctx) =>
+{
+    if (!Icons.IsAppName(app)) return Results.BadRequest();
+    ctx.Response.Headers.CacheControl = "max-age=86400"; // misses too: the window list is redrawn often
+    if (await Icons.FindAsync(app) is not { } file) return Results.NotFound();
+    // Opened directly, an SVG is a page on this origin: no scripts in it, ever.
+    ctx.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'";
+    return Results.File(file, file.EndsWith(".svg") ? "image/svg+xml" : "image/png");
 });
 
 app.MapGet("/media", async () => Media.Pick(await Media.PlayersAsync()) is { } now ? Results.Ok(now) : Results.NoContent());
@@ -425,4 +436,90 @@ public static class Media
             p.Metadata.TryGetValue("xesam:artist", out var a) && a is string[] artists ? string.Join(", ", artists) : "",
             p.Status == "Playing"))
         .FirstOrDefault();
+}
+
+/// <summary>App icons as the desktop shows them: .desktop file, then the icon theme and the themes it inherits.</summary>
+public static class Icons
+{
+    static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    static readonly string[] DataDirs = [
+        Environment.GetEnvironmentVariable("XDG_DATA_HOME") ?? Path.Combine(Home, ".local/share"),
+        .. (Environment.GetEnvironmentVariable("XDG_DATA_DIRS") ?? "/usr/local/share:/usr/share").Split(':', StringSplitOptions.RemoveEmptyEntries)];
+    // shortcut: built once per run; an app installed later shows its initial until the service restarts.
+    static readonly Lazy<Task<List<Dictionary<string, string>>>> Themes = new(LoadThemesAsync);
+    static readonly ConcurrentDictionary<string, string?> Found = new();
+
+    public static bool IsAppName(string app) => app.Length is > 0 and <= 200 && app[0] != '.' && app.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
+
+    public static async Task<string?> FindAsync(string app)
+    {
+        if (Found.TryGetValue(app, out var cached)) return cached;
+        var desktop = DataDirs.Select(d => Path.Combine(d, "applications", app + ".desktop")).FirstOrDefault(File.Exists);
+        var icon = desktop != null ? IconName(await File.ReadAllTextAsync(desktop)) : null;
+        string? file = null;
+        if (icon != null && Path.IsPathRooted(icon))
+            file = File.Exists(icon) && (icon.EndsWith(".svg") || icon.EndsWith(".png")) ? icon : null;
+        else
+            foreach (var name in new[] { icon, app, app.ToLowerInvariant() }.OfType<string>())
+                if ((file = await LookUpAsync(name)) != null) break;
+        return Found[app] = file;
+    }
+
+    static async Task<string?> LookUpAsync(string icon)
+    {
+        foreach (var theme in await Themes.Value)
+            if (theme.TryGetValue(icon, out var file)) return file;
+        return new[] { ".svg", ".png" }.Select(ext => Path.Combine("/usr/share/pixmaps", icon + ext)).FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>The Icon= value of the [Desktop Entry] group (later groups are actions with icons of their own).</summary>
+    public static string? IconName(string desktopFile)
+    {
+        foreach (var line in desktopFile.Split('\n').Select(l => l.Trim()).SkipWhile(l => l != "[Desktop Entry]").Skip(1))
+        {
+            if (line.StartsWith('[')) break;
+            if (line.StartsWith("Icon=")) return line["Icon=".Length..].Trim() is { Length: > 0 } icon ? icon : null;
+        }
+        return null;
+    }
+
+    /// <summary>Of several files for one icon, an SVG, else the biggest PNG (size read from the folder: 48x48 or 48).</summary>
+    public static int Score(string path) => path.EndsWith(".svg") ? int.MaxValue
+        : path.Split('/').Select(part => int.TryParse(part.Split('x')[0], out var size) ? size : 0).Max();
+
+    static async Task<List<Dictionary<string, string>>> LoadThemesAsync()
+    {
+        var current = (await Cli.Exec("kreadconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme")).Trim();
+        var order = new List<string>();
+        var pending = new Queue<string>([current.Length > 0 ? current : "breeze"]);
+        while (pending.TryDequeue(out var theme))
+        {
+            if (order.Contains(theme)) continue;
+            order.Add(theme);
+            var index = ThemeDirs(theme).Select(d => Path.Combine(d, "index.theme")).FirstOrDefault(File.Exists);
+            var inherits = index == null ? null : File.ReadLines(index).FirstOrDefault(l => l.StartsWith("Inherits="));
+            foreach (var parent in inherits?["Inherits=".Length..].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? []) pending.Enqueue(parent);
+        }
+        if (!order.Contains("hicolor")) order.Add("hicolor");
+        return [.. order.Select(Index)];
+    }
+
+    static IEnumerable<string> ThemeDirs(string theme) =>
+        DataDirs.Select(d => Path.Combine(d, "icons", theme)).Prepend(Path.Combine(Home, ".icons", theme)).Where(Directory.Exists);
+
+    /// <summary>Icon name to its best file among the theme's app icons.</summary>
+    static Dictionary<string, string> Index(string theme)
+    {
+        var best = new Dictionary<string, string>();
+        // Depth-limited: some themes link folders into each other.
+        var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
+        foreach (var dir in ThemeDirs(theme))
+            foreach (var file in Directory.EnumerateFiles(dir, "*", options))
+            {
+                if (!file.Contains("/apps/") || !(file.EndsWith(".svg") || file.EndsWith(".png"))) continue;
+                var name = Path.GetFileNameWithoutExtension(file);
+                if (!best.TryGetValue(name, out var current) || Score(file) > Score(current)) best[name] = file;
+            }
+        return best;
+    }
 }

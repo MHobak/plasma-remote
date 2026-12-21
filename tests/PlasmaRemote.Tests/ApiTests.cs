@@ -216,4 +216,39 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         var playing = Named("org.mpris.MediaPlayer2.chromium.instance7", "Playing", "Song");
         Assert.Equal("Song", Media.Pick([clean, playing])!.Title);
     }
+
+    [Theory]
+    [InlineData("..%2F..%2Fetc%2Fpasswd")]
+    [InlineData(".hidden")]
+    [InlineData("a%20b")]
+    public async Task IconNamesThatAreNotAppIdsAreRejected(string app) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().GetAsync($"/icons/{app}")).StatusCode);
+
+    [Fact]
+    public void AppIdsAreAccepted()
+    {
+        Assert.True(Icons.IsAppName("com.microsoft.VSCode"));
+        Assert.True(Icons.IsAppName("chrome-abc_Default"));
+        Assert.False(Icons.IsAppName("../x"));
+        Assert.False(Icons.IsAppName(""));
+    }
+
+    [Fact]
+    public void DesktopFileIconComesFromTheMainGroupOnly() =>
+        Assert.Equal("vscode", Icons.IconName("[Desktop Entry]\nName=Code\nIcon=vscode\n[Desktop Action new]\nIcon=other\n"));
+
+    [Fact]
+    public void DesktopFileWithoutAnIconHasNone()
+    {
+        Assert.Null(Icons.IconName("[Desktop Action new]\nIcon=other\n[Desktop Entry]\nName=Code\n"));
+        Assert.Null(Icons.IconName("[Desktop Entry]\nIcon=\n"));
+    }
+
+    [Fact]
+    public void SvgBeatsTheBiggestPngWhichBeatsSmallerOnes()
+    {
+        Assert.True(Icons.Score("/usr/share/icons/hicolor/scalable/apps/a.svg") > Icons.Score("/usr/share/icons/hicolor/256x256/apps/a.png"));
+        Assert.True(Icons.Score("/usr/share/icons/hicolor/256x256/apps/a.png") > Icons.Score("/usr/share/icons/breeze/apps/48/a.png"));
+        Assert.Equal(48, Icons.Score("/usr/share/icons/breeze/apps/48/a.png"));
+    }
 }
